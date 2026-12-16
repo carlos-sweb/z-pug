@@ -40,23 +40,25 @@ pub fn parseInclude(self: *Parser) anyerror!*ast.AstNode {
         } else {
             try path.appendSlice(arena_allocator, raw);
         }
-    } else if (helpers.match(self, &.{.Colon})) {
-        try helpers.advance(self);
-        if (helpers.match(self, &.{.Ident})) {
-            filter = self.current.value;
+    } else {
+        if (helpers.match(self, &.{.Colon})) {
+            try helpers.advance(self);
+            if (helpers.match(self, &.{.Ident})) {
+                filter = self.current.value;
+                try helpers.advance(self);
+            }
+        }
+
+        // Parse path (rest of the line) when it was not a single Text token.
+        while (!helpers.match(self, &.{ .Newline, .Indent, .Dedent, .Eof, .Text })) {
+            if (self.current.type == .Class) {
+                try path.append(arena_allocator, '.');
+            } else if (path.items.len > 0) {
+                try path.append(arena_allocator, ' ');
+            }
+            try path.appendSlice(arena_allocator, self.current.value);
             try helpers.advance(self);
         }
-    }
-
-    // Parse path (rest of the line) when it was not a single Text token.
-    while (!helpers.match(self, &.{ .Newline, .Eof, .Text })) {
-        if (self.current.type == .Class) {
-            try path.append(arena_allocator, '.');
-        } else if (path.items.len > 0) {
-            try path.append(arena_allocator, ' ');
-        }
-        try path.appendSlice(arena_allocator, self.current.value);
-        try helpers.advance(self);
     }
 
     return try ast.AstNode.create(
@@ -150,9 +152,12 @@ pub fn parseBlock(self: *Parser, mode: ast.BlockMode) anyerror!*ast.AstNode {
         }
     }
 
-    // Parse block name
-    const name_token = try helpers.expect(self, .Ident);
-    const name = name_token.value;
+    // Parse optional block name (empty `block` inside a mixin renders caller's block)
+    var name: []const u8 = "";
+    if (helpers.match(self, &.{.Ident})) {
+        name = self.current.value;
+        try helpers.advance(self);
+    }
 
     // Parse block body
     try helpers.skipNewlines(self);

@@ -43,9 +43,9 @@ pub const Visitor = struct {
         const action = try self.visitFn(self.context, node);
 
         switch (action) {
-            .Stop        => return false,
+            .Stop => return false,
             .SkipChildren => return true,
-            .Continue    => {},
+            .Continue => {},
         }
 
         // Descender a hijos segun tipo de nodo
@@ -124,7 +124,7 @@ pub const Visitor = struct {
             },
 
             // Nodos hoja — sin hijos que visitar
-            .Text, .Interpolation, .Code, .Comment, .Include, .Extends => {},
+            .Text, .Interpolation, .Code, .Comment, .Include, .Extends, .Filter => {},
         }
 
         return true;

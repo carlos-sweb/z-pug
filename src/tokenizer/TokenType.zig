@@ -18,8 +18,8 @@ pub const TokenType = enum {
     // variable, or keyword reference.
     // -------------------------------------------------------------------------
     Ident,
-    Class,   // .classname  — tokenizer recognizes the dot+name pattern
-    Id,      // #idname     — tokenizer recognizes the hash+name pattern
+    Class, // .classname  — tokenizer recognizes the dot+name pattern
+    Id, // #idname     — tokenizer recognizes the hash+name pattern
 
     // -------------------------------------------------------------------------
     // Literals
@@ -27,38 +27,38 @@ pub const TokenType = enum {
     // true, false, numbers are plain Ident — the parser decides their meaning.
     // -------------------------------------------------------------------------
     String,
-    Text,    // plain text content after a tag — read until newline or interpolation
+    Text, // plain text content after a tag — read until newline or interpolation
 
     // -------------------------------------------------------------------------
     // Symbols — punctuation
     // -------------------------------------------------------------------------
-    LParen,   // (
-    RParen,   // )
+    LParen, // (
+    RParen, // )
     LBracket, // [
     RBracket, // ]
-    LBrace,   // {
-    RBrace,   // }
-    Dot,      // .  (when not followed by a class name)
-    Hash,     // #  (when not followed by an id name)
-    Comma,    // ,
-    Colon,    // :
-    Pipe,     // |
+    LBrace, // {
+    RBrace, // }
+    Dot, // .  (when not followed by a class name)
+    Hash, // #  (when not followed by an id name)
+    Comma, // ,
+    Colon, // :
+    Pipe, // |
 
     // -------------------------------------------------------------------------
     // Operators
     // -------------------------------------------------------------------------
-    Plus,         // +
-    Minus,        // -
-    Assign,       // =  (kept for parser compatibility)
-    Greater,      // >
-    Less,         // <
+    Plus, // +
+    Minus, // -
+    Assign, // =  (kept for parser compatibility)
+    Greater, // >
+    Less, // <
     GreaterEqual, // >=
-    LessEqual,    // <=
-    Equal,        // ==
-    NotEqual,     // !=
-    And,          // &&
-    Or,           // ||
-    Question,     // ?
+    LessEqual, // <=
+    Equal, // ==
+    NotEqual, // !=
+    And, // &&
+    Or, // ||
+    Question, // ?
 
     // -------------------------------------------------------------------------
     // Keywords — Pug control flow and template directives
@@ -70,7 +70,7 @@ pub const TokenType = enum {
     Unless,
     Each,
     While,
-    In,       // "each item in items"
+    In, // "each item in items"
     Case,
     When,
     Default,
@@ -86,8 +86,8 @@ pub const TokenType = enum {
     // Code markers
     // Signal to the parser that what follows is a JS expression.
     // -------------------------------------------------------------------------
-    BufferedCode,   // =   (output escaped)
-    UnescapedCode,  // !=  (output unescaped)
+    BufferedCode, // =   (output escaped)
+    UnescapedCode, // !=  (output unescaped)
 
     // -------------------------------------------------------------------------
     // JS Statement
@@ -121,13 +121,15 @@ pub const TokenType = enum {
     // The tokenizer captures the entire expression inside #{ } or !{ }
     // and passes it as a single token to mujs.
     // -------------------------------------------------------------------------
-    EscapedInterpol,   // #{...}
+    EscapedInterpol, // #{...}
     UnescapedInterpol, // !{...}
+    TagInterpol, // #[...]
+    AndAttributes, // &attributes
 
     // -------------------------------------------------------------------------
     // Comments
     // -------------------------------------------------------------------------
-    BufferedComment,   // // (rendered as HTML comment)
+    BufferedComment, // // (rendered as HTML comment)
     UnbufferedComment, // //- (stripped from output)
 
     // -------------------------------------------------------------------------

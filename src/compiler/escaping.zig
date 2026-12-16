@@ -5,6 +5,52 @@
 
 const std = @import("std");
 
+/// Append HTML-escaped `input` directly into `out` using chunked copying.
+/// Zero intermediate allocations; contiguous safe slices are copied in one call.
+pub fn escapeHtmlInto(allocator: std.mem.Allocator, out: *std.ArrayList(u8), input: []const u8) !void {
+    var chunk_start: usize = 0;
+    for (input, 0..) |c, i| {
+        const rep: []const u8 = switch (c) {
+            '&' => "&amp;",
+            '<' => "&lt;",
+            '>' => "&gt;",
+            '"' => "&quot;",
+            '\'' => "&#39;",
+            else => continue,
+        };
+        if (i > chunk_start) {
+            try out.appendSlice(allocator, input[chunk_start..i]);
+        }
+        try out.appendSlice(allocator, rep);
+        chunk_start = i + 1;
+    }
+    if (chunk_start < input.len) {
+        try out.appendSlice(allocator, input[chunk_start..]);
+    }
+}
+
+/// Append comment-escaped `input` (replacing `--` with `- -`) directly into `out`
+/// using chunked copying with zero intermediate allocations.
+pub fn escapeCommentInto(allocator: std.mem.Allocator, out: *std.ArrayList(u8), input: []const u8) !void {
+    var chunk_start: usize = 0;
+    var i: usize = 0;
+    while (i < input.len) {
+        if (i + 1 < input.len and input[i] == '-' and input[i + 1] == '-') {
+            if (i > chunk_start) {
+                try out.appendSlice(allocator, input[chunk_start..i]);
+            }
+            try out.appendSlice(allocator, "- -");
+            i += 2;
+            chunk_start = i;
+        } else {
+            i += 1;
+        }
+    }
+    if (chunk_start < input.len) {
+        try out.appendSlice(allocator, input[chunk_start..]);
+    }
+}
+
 /// Escape HTML special characters to prevent XSS attacks
 ///
 /// Optimized version that pre-calculates size to avoid reallocations.
@@ -23,56 +69,10 @@ const std = @import("std");
 /// // Result: "&lt;script&gt;alert(&#39;xss&#39;)&lt;/script&gt;"
 /// ```
 pub fn escapeHtml(allocator: std.mem.Allocator, input: []const u8) ![]const u8 {
-    // First pass: check if escaping is needed and calculate exact size
-    var needs_escaping = false;
-    var final_size: usize = 0;
-
-    for (input) |c| {
-        switch (c) {
-            '&' => {
-                needs_escaping = true;
-                final_size += 5; // &amp;
-            },
-            '<', '>' => {
-                needs_escaping = true;
-                final_size += 4; // &lt; or &gt;
-            },
-            '"' => {
-                needs_escaping = true;
-                final_size += 6; // &quot;
-            },
-            '\'' => {
-                needs_escaping = true;
-                final_size += 5; // &#39;
-            },
-            else => {
-                final_size += 1;
-            },
-        }
-    }
-
-    // If no escaping needed, return a copy of the input
-    if (!needs_escaping) {
-        return try allocator.dupe(u8, input);
-    }
-
-    // Allocate exact size needed (no reallocations)
     var result: std.ArrayList(u8) = .empty;
     errdefer result.deinit(allocator);
-    try result.ensureTotalCapacity(allocator, final_size);
-
-    // Second pass: build escaped string
-    for (input) |c| {
-        switch (c) {
-            '&' => result.appendSliceAssumeCapacity("&amp;"),
-            '<' => result.appendSliceAssumeCapacity("&lt;"),
-            '>' => result.appendSliceAssumeCapacity("&gt;"),
-            '"' => result.appendSliceAssumeCapacity("&quot;"),
-            '\'' => result.appendSliceAssumeCapacity("&#39;"),
-            else => result.appendAssumeCapacity(c),
-        }
-    }
-
+    try result.ensureTotalCapacity(allocator, input.len);
+    try escapeHtmlInto(allocator, &result, input);
     return try result.toOwnedSlice(allocator);
 }
 
@@ -94,34 +94,9 @@ pub fn escapeHtml(allocator: std.mem.Allocator, input: []const u8) ![]const u8 {
 /// // Result: "Comment with - -> dangerous"
 /// ```
 pub fn escapeComment(allocator: std.mem.Allocator, input: []const u8) ![]const u8 {
-    // Check if escaping is needed
-    var needs_escaping = false;
-    var i: usize = 0;
-    while (i < input.len) : (i += 1) {
-        if (i + 1 < input.len and input[i] == '-' and input[i + 1] == '-') {
-            needs_escaping = true;
-            break;
-        }
-    }
-
-    if (!needs_escaping) {
-        return try allocator.dupe(u8, input);
-    }
-
-    // Escape "--" sequences
     var result: std.ArrayList(u8) = .empty;
     errdefer result.deinit(allocator);
-
-    i = 0;
-    while (i < input.len) {
-        if (i + 1 < input.len and input[i] == '-' and input[i + 1] == '-') {
-            try result.appendSlice(allocator, "- -");
-            i += 2;
-        } else {
-            try result.append(allocator, input[i]);
-            i += 1;
-        }
-    }
-
+    try result.ensureTotalCapacity(allocator, input.len);
+    try escapeCommentInto(allocator, &result, input);
     return try result.toOwnedSlice(allocator);
 }

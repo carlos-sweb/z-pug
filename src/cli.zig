@@ -12,7 +12,7 @@ const eql = std.mem.eql;
 const Dir = std.Io.Dir;
 const File = std.Io.File;
 
-const VERSION = "4.0.0";
+const VERSION = "4.1.0";
 
 // ---------------------------------------------------------------------------
 // Colored output helpers
@@ -228,6 +228,7 @@ fn loadVariablesFromJson(
 
     // Agregar problemas con el filepath , por ejemplo que no exista
     const content = try std.Io.Dir.cwd().readFileAlloc(io, filepath, allocator, .limited(10 * 1024 * 1024));
+    defer allocator.free(content);
 
     const parsed = std.json.parseFromSlice(std.json.Value, allocator, content, .{}) catch |err| {
         print("Error parsing JSON file '{s}': {}\n", .{ filepath, err });

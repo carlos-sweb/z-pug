@@ -58,3 +58,44 @@ pub fn scanInterpolation(tokenizer: anytype) !Token {
 
     return error.UnterminatedString;
 }
+
+/// Scan inline tag interpolation `#[...]` supporting nested `#[...]` and quoted strings.
+pub fn scanTagInterpolation(tokenizer: anytype) !Token {
+    const start_line = tokenizer.line;
+    const start_col = tokenizer.column;
+
+    _ = tokenizer.advance(); // '#'
+    if (tokenizer.peekChar() != '[') return error.UnexpectedCharacter;
+    _ = tokenizer.advance(); // '['
+
+    const start = tokenizer.pos;
+    var depth: usize = 1;
+    var quote: ?u8 = null;
+
+    while (tokenizer.peekChar()) |ch| {
+        if (quote) |q| {
+            if (ch == '\\') {
+                _ = tokenizer.advance();
+                _ = tokenizer.advance();
+                continue;
+            }
+            if (ch == q) quote = null;
+        } else {
+            if (ch == '"' or ch == '\'') {
+                quote = ch;
+            } else if (ch == '[') {
+                depth += 1;
+            } else if (ch == ']') {
+                depth -= 1;
+                if (depth == 0) {
+                    const value = tokenizer.source[start..tokenizer.pos];
+                    _ = tokenizer.advance(); // ']'
+                    return Token.init(.TagInterpol, value, start_line, start_col);
+                }
+            }
+        }
+        _ = tokenizer.advance();
+    }
+
+    return error.UnterminatedString;
+}

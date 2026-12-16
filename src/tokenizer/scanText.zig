@@ -27,9 +27,8 @@ pub fn scanText(tokenizer: anytype) !Token {
             break;
         }
 
-        // Stop at interpolation start — but only if actually followed by '{'
-        // A lone '!' or '#' without '{' is plain text and must be consumed here.
-        if (ch == '#' and tokenizer.peekAhead(1) == '{') {
+        // Stop at interpolation start — #{...}, !{...}, or #[...]
+        if (ch == '#' and (tokenizer.peekAhead(1) == '{' or tokenizer.peekAhead(1) == '[')) {
             break;
         }
         if (ch == '!' and tokenizer.peekAhead(1) == '{') {

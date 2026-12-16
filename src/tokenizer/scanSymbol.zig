@@ -143,6 +143,10 @@ pub fn scanSymbol(tokenizer: anytype) !Token {
         _ = tokenizer.advance();
         return Token.init(.And, "&&", start_line, start_col);
     }
+    if (ch == '&' and std.mem.startsWith(u8, tokenizer.source[tokenizer.pos..], "attributes")) {
+        for (0.."attributes".len) |_| _ = tokenizer.advance();
+        return Token.init(.AndAttributes, "&attributes", start_line, start_col);
+    }
     if (ch == '|' and tokenizer.peekChar() == '|') {
         _ = tokenizer.advance();
         return Token.init(.Or, "||", start_line, start_col);

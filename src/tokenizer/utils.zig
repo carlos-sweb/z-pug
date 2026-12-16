@@ -75,22 +75,22 @@ pub fn isValidTextByte(byte: u8) bool {
 /// ```
 pub fn getKeyword(ident: []const u8) ?TokenType {
     const map = std.StaticStringMap(TokenType).initComptime(.{
-        .{ "if",      .If },
-        .{ "else",    .Else },
-        .{ "unless",  .Unless },
-        .{ "each",    .Each },
-        .{ "while",   .While },
-        .{ "in",      .In },
-        .{ "case",    .Case },
-        .{ "when",    .When },
+        .{ "if", .If },
+        .{ "else", .Else },
+        .{ "unless", .Unless },
+        .{ "each", .Each },
+        .{ "while", .While },
+        .{ "in", .In },
+        .{ "case", .Case },
+        .{ "when", .When },
         .{ "default", .Default },
-        .{ "mixin",   .Mixin },
+        .{ "mixin", .Mixin },
         .{ "include", .Include },
         .{ "extends", .Extends },
-        .{ "block",   .Block },
-        .{ "append",  .Append },
-        .{ "prepend",  .Prepend },
-        .{ "doctype",  .Doctype },
+        .{ "block", .Block },
+        .{ "append", .Append },
+        .{ "prepend", .Prepend },
+        .{ "doctype", .Doctype },
     });
     return map.get(ident);
 }
@@ -99,12 +99,7 @@ pub fn getKeyword(ident: []const u8) ?TokenType {
 /// Used by the tokenizer to prevent Text activation after keyword lines.
 pub fn isKeywordType(token_type: TokenType) bool {
     return switch (token_type) {
-        .If, .Else, .Unless,
-        .Each, .While, .In,
-        .Case, .When, .Default,
-        .Mixin, .Include, .Extends,
-        .Block, .Append, .Prepend,
-        .Doctype => true,
+        .If, .Else, .Unless, .Each, .While, .In, .Case, .When, .Default, .Mixin, .Include, .Extends, .Block, .Append, .Prepend, .Doctype => true,
         else => false,
     };
 }

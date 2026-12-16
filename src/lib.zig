@@ -7,6 +7,7 @@ const parser = @import("parser/mod.zig");
 const compiler = @import("compiler/mod.zig");
 pub const runtime = @import("runtime.zig");
 pub const ast = @import("ast/mod.zig");
+pub const limits = @import("limits.zig");
 const cache_mod = @import("cache.zig");
 pub const formatter = @import("formatter.zig");
 
@@ -71,9 +72,10 @@ export fn zigpug_free(ctx: ?*ZigPugContext) void {
 
 /// Compile a Pug template string to HTML
 /// Returns: Allocated HTML string (must be freed with zigpug_free_string)
-export fn zigpug_compile(ctx: ?*ZigPugContext, pug_source: [*:0]const u8) ?[*:0]u8 {
+export fn zigpug_compile(ctx: ?*ZigPugContext, pug_source: ?[*:0]const u8) ?[*:0]u8 {
     const context: *Context = @ptrCast(@alignCast(ctx orelse return null));
-    const source = std.mem.span(pug_source);
+    const source_ptr = pug_source orelse return null;
+    const source = std.mem.span(source_ptr);
 
     const html = context.compile(source) catch return null;
 
@@ -123,54 +125,30 @@ export fn zigpug_get_error(
 }
 
 /// Set a string variable in the context
-export fn zigpug_set_string(ctx: ?*ZigPugContext, key: [*:0]const u8, value: [*:0]const u8) bool {
+export fn zigpug_set_string(ctx: ?*ZigPugContext, key: ?[*:0]const u8, value: ?[*:0]const u8) bool {
     const context: *Context = @ptrCast(@alignCast(ctx orelse return false));
-    const key_str = std.mem.span(key);
-    const value_str = std.mem.span(value);
+    const key_str = std.mem.span(key orelse return false);
+    const value_str = std.mem.span(value orelse return false);
 
-    const js_value = runtime.jsValueFromString(context.allocator, value_str) catch return false;
-    context.runtime.setContext(key_str, js_value) catch {
-        var val_copy = js_value;
-        val_copy.deinit(context.allocator);
-        return false;
-    };
-
-    var val_copy = js_value;
-    val_copy.deinit(context.allocator);
+    context.runtime.setString(key_str, value_str) catch return false;
     return true;
 }
 
 /// Set an integer variable in the context
-export fn zigpug_set_int(ctx: ?*ZigPugContext, key: [*:0]const u8, value: i64) bool {
+export fn zigpug_set_int(ctx: ?*ZigPugContext, key: ?[*:0]const u8, value: i64) bool {
     const context: *Context = @ptrCast(@alignCast(ctx orelse return false));
-    const key_str = std.mem.span(key);
+    const key_str = std.mem.span(key orelse return false);
 
-    const js_value = runtime.jsValueFromNumber(context.allocator, @floatFromInt(value)) catch return false;
-    context.runtime.setContext(key_str, js_value) catch {
-        var val_copy = js_value;
-        val_copy.deinit(context.allocator);
-        return false;
-    };
-
-    var val_copy = js_value;
-    val_copy.deinit(context.allocator);
+    context.runtime.setNumber(key_str, @floatFromInt(value)) catch return false;
     return true;
 }
 
 /// Set a boolean variable in the context
-export fn zigpug_set_bool(ctx: ?*ZigPugContext, key: [*:0]const u8, value: bool) bool {
+export fn zigpug_set_bool(ctx: ?*ZigPugContext, key: ?[*:0]const u8, value: bool) bool {
     const context: *Context = @ptrCast(@alignCast(ctx orelse return false));
-    const key_str = std.mem.span(key);
+    const key_str = std.mem.span(key orelse return false);
 
-    const js_value = runtime.jsValueFromBool(context.allocator, value) catch return false;
-    context.runtime.setContext(key_str, js_value) catch {
-        var val_copy = js_value;
-        val_copy.deinit(context.allocator);
-        return false;
-    };
-
-    var val_copy = js_value;
-    val_copy.deinit(context.allocator);
+    context.runtime.setBool(key_str, value) catch return false;
     return true;
 }
 
@@ -180,10 +158,10 @@ export fn zigpug_set_bool(ctx: ?*ZigPugContext, key: [*:0]const u8, value: bool)
 ///   - key: Variable name (null-terminated C string)
 ///   - json_str: JSON array string (e.g., '["a","b","c"]')
 /// Returns: true on success, false on error
-export fn zigpug_set_array_json(ctx: ?*ZigPugContext, key: [*:0]const u8, json_str: [*:0]const u8) bool {
+export fn zigpug_set_array_json(ctx: ?*ZigPugContext, key: ?[*:0]const u8, json_str: ?[*:0]const u8) bool {
     const context: *Context = @ptrCast(@alignCast(ctx orelse return false));
-    const key_string = std.mem.span(key);
-    const json_string = std.mem.span(json_str);
+    const key_string = std.mem.span(key orelse return false);
+    const json_string = std.mem.span(json_str orelse return false);
 
     // Parse JSON array
     const parsed = std.json.parseFromSlice(std.json.Value, context.allocator, json_string, .{}) catch return false;
@@ -206,10 +184,10 @@ export fn zigpug_set_array_json(ctx: ?*ZigPugContext, key: [*:0]const u8, json_s
 ///   - key: Variable name (null-terminated C string)
 ///   - json_str: JSON object string (e.g., '{"name":"Alice","age":30}')
 /// Returns: true on success, false on error
-export fn zigpug_set_object_json(ctx: ?*ZigPugContext, key: [*:0]const u8, json_str: [*:0]const u8) bool {
+export fn zigpug_set_object_json(ctx: ?*ZigPugContext, key: ?[*:0]const u8, json_str: ?[*:0]const u8) bool {
     const context: *Context = @ptrCast(@alignCast(ctx orelse return false));
-    const key_string = std.mem.span(key);
-    const json_string = std.mem.span(json_str);
+    const key_string = std.mem.span(key orelse return false);
+    const json_string = std.mem.span(json_str orelse return false);
 
     // Parse JSON object
     const parsed = std.json.parseFromSlice(std.json.Value, context.allocator, json_string, .{}) catch return false;
@@ -236,7 +214,7 @@ export fn zigpug_free_string(str: ?[*:0]u8) void {
 
 /// Get version string
 export fn zigpug_version() [*:0]const u8 {
-    return "4.0.0";
+    return "4.1.0";
 }
 
 /// Pretty-print HTML with indentation
@@ -244,9 +222,9 @@ export fn zigpug_version() [*:0]const u8 {
 ///   - html: HTML string to format
 ///   - include_comments: Whether to preserve HTML comments (0 = false, non-zero = true)
 /// Returns: Formatted HTML string (must be freed with zigpug_free_string)
-export fn zigpug_pretty_print(html: [*:0]const u8, include_comments: c_int) ?[*:0]u8 {
+export fn zigpug_pretty_print(html: ?[*:0]const u8, include_comments: c_int) ?[*:0]u8 {
     const allocator = std.heap.c_allocator;
-    const html_str = std.mem.span(html);
+    const html_str = std.mem.span(html orelse return null);
 
     const formatted = prettyPrintHtmlWithComments(allocator, html_str, include_comments != 0) catch return null;
 
@@ -263,9 +241,9 @@ export fn zigpug_pretty_print(html: [*:0]const u8, include_comments: c_int) ?[*:
 /// Parameters:
 ///   - html: HTML string to minify
 /// Returns: Minified HTML string (must be freed with zigpug_free_string)
-export fn zigpug_minify(html: [*:0]const u8) ?[*:0]u8 {
+export fn zigpug_minify(html: ?[*:0]const u8) ?[*:0]u8 {
     const allocator = std.heap.c_allocator;
-    const html_str = std.mem.span(html);
+    const html_str = std.mem.span(html orelse return null);
 
     const minified = formatter.minifyHtml(allocator, html_str) catch return null;
 
@@ -313,6 +291,7 @@ const ArrayBuilderImpl = struct {
 
     fn addString(self: *ArrayBuilderImpl, value: []const u8) !void {
         const owned = try self.allocator.dupe(u8, value);
+        errdefer self.allocator.free(owned);
         try self.items.append(self.allocator, std.json.Value{ .string = owned });
     }
 
@@ -367,30 +346,40 @@ const ObjectBuilderImpl = struct {
         self.allocator.destroy(self);
     }
 
-    fn setString(self: *ObjectBuilderImpl, key: []const u8, value: []const u8) !void {
+    fn putOwned(self: *ObjectBuilderImpl, key: []const u8, val: std.json.Value) !void {
+        if (self.map.getEntry(key)) |entry| {
+            switch (entry.value_ptr.*) {
+                .string => |s| self.allocator.free(s),
+                else => {},
+            }
+            entry.value_ptr.* = val;
+            return;
+        }
         const owned_key = try self.allocator.dupe(u8, key);
+        errdefer self.allocator.free(owned_key);
+        try self.map.put(self.allocator, owned_key, val);
+    }
+
+    fn setString(self: *ObjectBuilderImpl, key: []const u8, value: []const u8) !void {
         const owned_value = try self.allocator.dupe(u8, value);
-        try self.map.put(self.allocator, owned_key, std.json.Value{ .string = owned_value });
+        errdefer self.allocator.free(owned_value);
+        try self.putOwned(key, std.json.Value{ .string = owned_value });
     }
 
     fn setInt(self: *ObjectBuilderImpl, key: []const u8, value: i64) !void {
-        const owned_key = try self.allocator.dupe(u8, key);
-        try self.map.put(self.allocator, owned_key, std.json.Value{ .integer = value });
+        try self.putOwned(key, std.json.Value{ .integer = value });
     }
 
     fn setFloat(self: *ObjectBuilderImpl, key: []const u8, value: f64) !void {
-        const owned_key = try self.allocator.dupe(u8, key);
-        try self.map.put(self.allocator, owned_key, std.json.Value{ .float = value });
+        try self.putOwned(key, std.json.Value{ .float = value });
     }
 
     fn setBool(self: *ObjectBuilderImpl, key: []const u8, value: bool) !void {
-        const owned_key = try self.allocator.dupe(u8, key);
-        try self.map.put(self.allocator, owned_key, std.json.Value{ .bool = value });
+        try self.putOwned(key, std.json.Value{ .bool = value });
     }
 
     fn setNull(self: *ObjectBuilderImpl, key: []const u8) !void {
-        const owned_key = try self.allocator.dupe(u8, key);
-        try self.map.put(self.allocator, owned_key, std.json.Value.null);
+        try self.putOwned(key, std.json.Value.null);
     }
 };
 
@@ -412,9 +401,9 @@ export fn zigpug_array_free(arr: ?*ArrayBuilder) void {
 }
 
 /// Add a string to the array
-export fn zigpug_array_add_string(arr: ?*ArrayBuilder, value: [*:0]const u8) bool {
+export fn zigpug_array_add_string(arr: ?*ArrayBuilder, value: ?[*:0]const u8) bool {
     const builder: *ArrayBuilderImpl = @ptrCast(@alignCast(arr orelse return false));
-    const value_str = std.mem.span(value);
+    const value_str = std.mem.span(value orelse return false);
     builder.addString(value_str) catch return false;
     return true;
 }
@@ -448,20 +437,12 @@ export fn zigpug_array_add_null(arr: ?*ArrayBuilder) bool {
 }
 
 /// Set an array variable in the context using a builder
-export fn zigpug_set_array(ctx: ?*ZigPugContext, key: [*:0]const u8, arr: ?*ArrayBuilder) bool {
+export fn zigpug_set_array(ctx: ?*ZigPugContext, key: ?[*:0]const u8, arr: ?*ArrayBuilder) bool {
     const context: *Context = @ptrCast(@alignCast(ctx orelse return false));
     const builder: *ArrayBuilderImpl = @ptrCast(@alignCast(arr orelse return false));
-    const key_str = std.mem.span(key);
+    const key_str = std.mem.span(key orelse return false);
 
-    // Convert builder items to JSON array
-    var json_array = std.json.Array.init(context.allocator);
-    for (builder.items.items) |item| {
-        json_array.append(item) catch return false;
-    }
-
-    // Set array in runtime
-    context.runtime.setArrayFromJson(key_str, json_array.items) catch return false;
-
+    context.runtime.setArrayFromJson(key_str, builder.items.items) catch return false;
     return true;
 }
 
@@ -483,51 +464,51 @@ export fn zigpug_object_free(obj: ?*ObjectBuilder) void {
 }
 
 /// Set a string property in the object
-export fn zigpug_object_set_string(obj: ?*ObjectBuilder, key: [*:0]const u8, value: [*:0]const u8) bool {
+export fn zigpug_object_set_string(obj: ?*ObjectBuilder, key: ?[*:0]const u8, value: ?[*:0]const u8) bool {
     const builder: *ObjectBuilderImpl = @ptrCast(@alignCast(obj orelse return false));
-    const key_str = std.mem.span(key);
-    const value_str = std.mem.span(value);
+    const key_str = std.mem.span(key orelse return false);
+    const value_str = std.mem.span(value orelse return false);
     builder.setString(key_str, value_str) catch return false;
     return true;
 }
 
 /// Set an integer property in the object
-export fn zigpug_object_set_int(obj: ?*ObjectBuilder, key: [*:0]const u8, value: i64) bool {
+export fn zigpug_object_set_int(obj: ?*ObjectBuilder, key: ?[*:0]const u8, value: i64) bool {
     const builder: *ObjectBuilderImpl = @ptrCast(@alignCast(obj orelse return false));
-    const key_str = std.mem.span(key);
+    const key_str = std.mem.span(key orelse return false);
     builder.setInt(key_str, value) catch return false;
     return true;
 }
 
 /// Set a float/double property in the object
-export fn zigpug_object_set_double(obj: ?*ObjectBuilder, key: [*:0]const u8, value: f64) bool {
+export fn zigpug_object_set_double(obj: ?*ObjectBuilder, key: ?[*:0]const u8, value: f64) bool {
     const builder: *ObjectBuilderImpl = @ptrCast(@alignCast(obj orelse return false));
-    const key_str = std.mem.span(key);
+    const key_str = std.mem.span(key orelse return false);
     builder.setFloat(key_str, value) catch return false;
     return true;
 }
 
 /// Set a boolean property in the object
-export fn zigpug_object_set_bool(obj: ?*ObjectBuilder, key: [*:0]const u8, value: bool) bool {
+export fn zigpug_object_set_bool(obj: ?*ObjectBuilder, key: ?[*:0]const u8, value: bool) bool {
     const builder: *ObjectBuilderImpl = @ptrCast(@alignCast(obj orelse return false));
-    const key_str = std.mem.span(key);
+    const key_str = std.mem.span(key orelse return false);
     builder.setBool(key_str, value) catch return false;
     return true;
 }
 
 /// Set a null property in the object
-export fn zigpug_object_set_null(obj: ?*ObjectBuilder, key: [*:0]const u8) bool {
+export fn zigpug_object_set_null(obj: ?*ObjectBuilder, key: ?[*:0]const u8) bool {
     const builder: *ObjectBuilderImpl = @ptrCast(@alignCast(obj orelse return false));
-    const key_str = std.mem.span(key);
+    const key_str = std.mem.span(key orelse return false);
     builder.setNull(key_str) catch return false;
     return true;
 }
 
 /// Set an object variable in the context using a builder
-export fn zigpug_set_object(ctx: ?*ZigPugContext, key: [*:0]const u8, obj: ?*ObjectBuilder) bool {
+export fn zigpug_set_object(ctx: ?*ZigPugContext, key: ?[*:0]const u8, obj: ?*ObjectBuilder) bool {
     const context: *Context = @ptrCast(@alignCast(ctx orelse return false));
     const builder: *ObjectBuilderImpl = @ptrCast(@alignCast(obj orelse return false));
-    const key_str = std.mem.span(key);
+    const key_str = std.mem.span(key orelse return false);
 
     // Set object in runtime
     context.runtime.setObjectFromJson(key_str, builder.map) catch return false;
@@ -626,4 +607,64 @@ test "lib - version" {
     const version = zigpug_version();
     const ver_str = std.mem.span(version);
     try std.testing.expectEqualStrings("4.0.0", ver_str);
+}
+
+test "lib - C API NULL pointer hardening" {
+    const ctx = zigpug_init();
+    defer zigpug_free(ctx);
+    try std.testing.expect(ctx != null);
+
+    try std.testing.expect(zigpug_compile(ctx, null) == null);
+    try std.testing.expect(zigpug_compile(null, "p Hi") == null);
+    try std.testing.expect(!zigpug_set_string(ctx, null, "v"));
+    try std.testing.expect(!zigpug_set_string(ctx, "k", null));
+    try std.testing.expect(!zigpug_set_int(ctx, null, 1));
+    try std.testing.expect(!zigpug_set_bool(ctx, null, true));
+    try std.testing.expect(!zigpug_set_array_json(ctx, null, "[]"));
+    try std.testing.expect(!zigpug_set_array_json(ctx, "a", null));
+    try std.testing.expect(!zigpug_set_object_json(ctx, null, "{}"));
+    try std.testing.expect(!zigpug_set_object_json(ctx, "o", null));
+    try std.testing.expect(zigpug_pretty_print(null, 0) == null);
+    try std.testing.expect(zigpug_minify(null) == null);
+
+    const arr = zigpug_array_create(ctx);
+    defer zigpug_array_free(arr);
+    try std.testing.expect(!zigpug_array_add_string(arr, null));
+    try std.testing.expect(!zigpug_set_array(ctx, null, arr));
+
+    const obj = zigpug_object_create(ctx);
+    defer zigpug_object_free(obj);
+    try std.testing.expect(!zigpug_object_set_string(obj, null, "v"));
+    try std.testing.expect(!zigpug_object_set_string(obj, "k", null));
+    try std.testing.expect(!zigpug_object_set_int(obj, null, 1));
+    try std.testing.expect(!zigpug_object_set_double(obj, null, 1.5));
+    try std.testing.expect(!zigpug_object_set_bool(obj, null, true));
+    try std.testing.expect(!zigpug_object_set_null(obj, null));
+    try std.testing.expect(!zigpug_set_object(ctx, null, obj));
+}
+
+test "lib - ObjectBuilder overwrite and ArrayBuilder setArray zero leaks" {
+    const alloc = std.testing.allocator;
+
+    const obj = try ObjectBuilderImpl.init(alloc);
+    defer obj.deinit();
+    try obj.setString("k", "first");
+    try obj.setString("k", "second");
+    try obj.setInt("k", 42);
+    try obj.setString("k", "third");
+    try obj.setNull("k");
+    try std.testing.expectEqual(@as(usize, 1), obj.map.count());
+
+    const arr = try ArrayBuilderImpl.init(alloc);
+    defer arr.deinit();
+    try arr.addString("alpha");
+    try arr.addInt(7);
+    try arr.addBool(true);
+
+    var rt = try runtime.JsRuntime.init(alloc);
+    defer rt.deinit();
+    try rt.setArrayFromJson("items", arr.items.items);
+    const out = try rt.eval("items[0] + ':' + items[1]");
+    defer alloc.free(out);
+    try std.testing.expectEqualStrings("alpha:7", out);
 }

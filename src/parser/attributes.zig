@@ -45,103 +45,138 @@ fn parseExprValue(self: *Parser, initial: []const u8) ![]const u8 {
     try buf.appendSlice(alloc, initial);
 
     var paren_depth: i32 = 0;
+    var bracket_depth: i32 = 0;
+    var brace_depth: i32 = 0;
+    var last_was_value = initial.len > 0;
 
     while (true) {
-        // Terminate at boundary tokens
-        if (helpers.match(self, EXPR_TERMINATORS)) break;
+        // Terminate at boundary tokens (commas inside [] or {} do NOT terminate!)
+        if (self.current.type == .Newline or self.current.type == .Eof) break;
+        const at_top = paren_depth == 0 and bracket_depth == 0 and brace_depth == 0;
+        if (self.current.type == .Comma and at_top) break;
 
         // RParen closes the attribute list unless we are inside nested parens
-        if (self.current.type == .RParen and paren_depth == 0) break;
+        if (self.current.type == .RParen and at_top) break;
+
+        // Space-separated next attribute (e.g. `class=['a'] style={color:'red'}`)
+        if (at_top and last_was_value and (self.current.type == .Ident or self.current.type == .String)) break;
 
         switch (self.current.type) {
             // Grouping
             .LParen => {
                 try buf.append(alloc, '(');
                 paren_depth += 1;
+                last_was_value = false;
                 try helpers.advance(self);
             },
             .RParen => {
-                // paren_depth > 0 here (checked above)
                 try buf.append(alloc, ')');
                 paren_depth -= 1;
+                last_was_value = true;
                 try helpers.advance(self);
             },
             .LBracket => {
                 try buf.append(alloc, '[');
+                bracket_depth += 1;
+                last_was_value = false;
                 try helpers.advance(self);
             },
             .RBracket => {
                 try buf.append(alloc, ']');
+                bracket_depth -= 1;
+                last_was_value = true;
                 try helpers.advance(self);
             },
             .LBrace => {
                 try buf.append(alloc, '{');
+                brace_depth += 1;
+                last_was_value = false;
                 try helpers.advance(self);
             },
             .RBrace => {
                 try buf.append(alloc, '}');
+                brace_depth -= 1;
+                last_was_value = true;
+                try helpers.advance(self);
+            },
+            .Comma => {
+                try buf.append(alloc, ',');
+                last_was_value = false;
                 try helpers.advance(self);
             },
 
             // Arithmetic
             .Plus => {
                 try buf.append(alloc, '+');
+                last_was_value = false;
                 try helpers.advance(self);
             },
             .Minus => {
                 try buf.append(alloc, '-');
+                last_was_value = false;
                 try helpers.advance(self);
             },
 
             // Property access
             .Dot => {
                 try buf.append(alloc, '.');
+                last_was_value = false;
                 try helpers.advance(self);
             },
 
             // Comparison
             .Greater => {
                 try buf.appendSlice(alloc, ">");
+                last_was_value = false;
                 try helpers.advance(self);
             },
             .Less => {
                 try buf.appendSlice(alloc, "<");
+                last_was_value = false;
                 try helpers.advance(self);
             },
             .GreaterEqual => {
                 try buf.appendSlice(alloc, ">=");
+                last_was_value = false;
                 try helpers.advance(self);
             },
             .LessEqual => {
                 try buf.appendSlice(alloc, "<=");
+                last_was_value = false;
                 try helpers.advance(self);
             },
             .Equal => {
                 try buf.appendSlice(alloc, "==");
+                last_was_value = false;
                 try helpers.advance(self);
             },
             .NotEqual => {
                 try buf.appendSlice(alloc, "!=");
+                last_was_value = false;
                 try helpers.advance(self);
             },
 
             // Logical
             .And => {
                 try buf.appendSlice(alloc, "&&");
+                last_was_value = false;
                 try helpers.advance(self);
             },
             .Or => {
                 try buf.appendSlice(alloc, "||");
+                last_was_value = false;
                 try helpers.advance(self);
             },
 
             // Ternary
             .Question => {
                 try buf.append(alloc, '?');
+                last_was_value = false;
                 try helpers.advance(self);
             },
             .Colon => {
                 try buf.append(alloc, ':');
+                last_was_value = false;
                 try helpers.advance(self);
             },
 
@@ -150,10 +185,12 @@ fn parseExprValue(self: *Parser, initial: []const u8) ![]const u8 {
                 // Tokenizer strips quotes — add them back for JS
                 const s = try std.fmt.allocPrint(alloc, "\"{s}\"", .{self.current.value});
                 try buf.appendSlice(alloc, s);
+                last_was_value = true;
                 try helpers.advance(self);
             },
             .Ident => {
                 try buf.appendSlice(alloc, self.current.value);
+                last_was_value = true;
                 try helpers.advance(self);
             },
 
@@ -161,11 +198,13 @@ fn parseExprValue(self: *Parser, initial: []const u8) ![]const u8 {
             .EscapedInterpol => {
                 const s = try std.fmt.allocPrint(alloc, "#{{{s}}}", .{self.current.value});
                 try buf.appendSlice(alloc, s);
+                last_was_value = true;
                 try helpers.advance(self);
             },
             .UnescapedInterpol => {
                 const s = try std.fmt.allocPrint(alloc, "!{{{s}}}", .{self.current.value});
                 try buf.appendSlice(alloc, s);
+                last_was_value = true;
                 try helpers.advance(self);
             },
 
@@ -209,8 +248,8 @@ pub fn parseAttributes(
         var is_unescaped = false;
         var is_expression = false;
 
-        if (helpers.match(self, &.{ .BufferedCode, .UnescapedCode })) {
-            is_unescaped = self.current.type == .UnescapedCode;
+        if (helpers.match(self, &.{ .BufferedCode, .UnescapedCode, .NotEqual })) {
+            is_unescaped = self.current.type == .UnescapedCode or self.current.type == .NotEqual;
             try helpers.advance(self); // consume = or !=
 
             // Determine initial fragment and whether it's an expression
@@ -228,15 +267,16 @@ pub fn parseAttributes(
                     value = raw; // plain static string
                 }
             } else if (helpers.match(self, &.{.EscapedInterpol})) {
-                // #{expr} — mujs expression
                 value = self.current.value;
                 is_expression = true;
                 try helpers.advance(self);
             } else if (helpers.match(self, &.{.Ident})) {
-                // Identifier or start of complex expression
                 const initial = self.current.value;
                 try helpers.advance(self);
                 value = try parseExprValue(self, initial);
+                is_expression = true;
+            } else if (helpers.match(self, &.{ .LBracket, .LBrace, .LParen, .Minus, .Plus })) {
+                value = try parseExprValue(self, "");
                 is_expression = true;
             }
             // else: value remains null (malformed, skip gracefully)
@@ -261,4 +301,22 @@ pub fn parseAttributes(
 
     try helpers.skipNewlines(self);
     _ = try helpers.expect(self, .RParen);
+}
+
+/// Parse `&attributes(expr)` and append a spread attribute entry.
+pub fn parseAndAttributes(
+    self: *Parser,
+    attributes: *std.ArrayListUnmanaged(ast.Attribute),
+) !void {
+    const alloc = self.arena.allocator();
+    _ = try helpers.expect(self, .AndAttributes);
+    _ = try helpers.expect(self, .LParen);
+    const expr = try parseExprValue(self, "");
+    _ = try helpers.expect(self, .RParen);
+    try attributes.append(alloc, .{
+        .name = "&attributes",
+        .value = expr,
+        .is_unescaped = false,
+        .is_expression = true,
+    });
 }

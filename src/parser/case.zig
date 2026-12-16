@@ -71,7 +71,7 @@ pub fn parseCase(self: *Parser) anyerror!*ast.AstNode {
                 var values: std.ArrayListUnmanaged([]const u8) = .empty;
                 var current_value: std.ArrayList(u8) = .empty;
 
-                while (!helpers.match(self, &.{ .Newline, .Eof })) {
+                while (!helpers.match(self, &.{ .Newline, .Colon, .Eof })) {
                     if (helpers.match(self, &.{.Comma})) {
                         try values.append(arena_allocator, try current_value.toOwnedSlice(arena_allocator));
                         current_value = .empty;
@@ -88,14 +88,20 @@ pub fn parseCase(self: *Parser) anyerror!*ast.AstNode {
                     try values.append(arena_allocator, try current_value.toOwnedSlice(arena_allocator));
                 }
 
-                // Parse when block
-                try helpers.skipNewlines(self);
+                // Parse when block (either block-less `: stmt` or indented children)
                 var block: std.ArrayListUnmanaged(*ast.AstNode) = .empty;
-                if (helpers.match(self, &.{.Indent})) {
-                    try helpers.advance(self);
-                    try self.parseChildren(&block);
-                    if (helpers.match(self, &.{.Dedent})) {
+                if (helpers.match(self, &.{.Colon})) {
+                    try helpers.advance(self); // consume ':'
+                    const inline_child = try self.parseStatement();
+                    try block.append(arena_allocator, inline_child);
+                } else {
+                    try helpers.skipNewlines(self);
+                    if (helpers.match(self, &.{.Indent})) {
                         try helpers.advance(self);
+                        try self.parseChildren(&block);
+                        if (helpers.match(self, &.{.Dedent})) {
+                            try helpers.advance(self);
+                        }
                     }
                 }
 
@@ -113,15 +119,19 @@ pub fn parseCase(self: *Parser) anyerror!*ast.AstNode {
                 try cases.append(arena_allocator, when_node);
             } else if (helpers.match(self, &.{.Default})) {
                 try helpers.advance(self); // consume 'default'
-                try helpers.skipNewlines(self);
-
-                // Parse default block
                 var block: std.ArrayListUnmanaged(*ast.AstNode) = .empty;
-                if (helpers.match(self, &.{.Indent})) {
-                    try helpers.advance(self);
-                    try self.parseChildren(&block);
-                    if (helpers.match(self, &.{.Dedent})) {
+                if (helpers.match(self, &.{.Colon})) {
+                    try helpers.advance(self); // consume ':'
+                    const inline_child = try self.parseStatement();
+                    try block.append(arena_allocator, inline_child);
+                } else {
+                    try helpers.skipNewlines(self);
+                    if (helpers.match(self, &.{.Indent})) {
                         try helpers.advance(self);
+                        try self.parseChildren(&block);
+                        if (helpers.match(self, &.{.Dedent})) {
+                            try helpers.advance(self);
+                        }
                     }
                 }
                 default_block = block;

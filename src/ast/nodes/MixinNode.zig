@@ -31,6 +31,7 @@ const Attribute = @import("TagNode.zig").Attribute;
 pub const MixinDefNode = struct {
     name: []const u8,
     params: std.ArrayListUnmanaged([]const u8),
+    param_defaults: std.ArrayListUnmanaged(?[]const u8) = .empty,
     rest_param: ?[]const u8,
     body: std.ArrayListUnmanaged(*AstNode),
 };

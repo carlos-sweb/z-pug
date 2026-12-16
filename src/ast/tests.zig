@@ -12,7 +12,7 @@
 const std = @import("std");
 const AstNode = @import("AstNode.zig").AstNode;
 const NodeType = @import("NodeType.zig").NodeType;
-const Visitor  = @import("Visitor.zig").Visitor;
+const Visitor = @import("Visitor.zig").Visitor;
 const VisitAction = @import("Visitor.zig").VisitAction;
 
 test "ast - create document node" {
@@ -23,7 +23,7 @@ test "ast - create document node" {
         1,
         .{ .Document = .{
             .children = .empty,
-            .doctype  = null,
+            .doctype = null,
         } },
     );
     // No deinit() — AstNode no es dueño de su memoria.
@@ -42,9 +42,9 @@ test "ast - create tag node" {
         1,
         1,
         .{ .Tag = .{
-            .name          = "div",
-            .attributes    = .empty,
-            .children      = .empty,
+            .name = "div",
+            .attributes = .empty,
+            .children = .empty,
             .is_self_closing = false,
         } },
     );
@@ -62,7 +62,7 @@ test "ast - create text node" {
         1,
         .{ .Text = .{
             .content = "Hello World",
-            .is_raw  = false,
+            .is_raw = false,
         } },
     );
     defer std.testing.allocator.destroy(text_node);
@@ -78,8 +78,8 @@ test "ast - create code node" {
         1,
         1,
         .{ .Code = .{
-            .code         = "var x = 42",
-            .is_buffered  = false,
+            .code = "var x = 42",
+            .is_buffered = false,
             .is_unescaped = false,
         } },
     );
@@ -96,7 +96,7 @@ test "ast - create interpolation node" {
         1,
         1,
         .{ .Interpolation = .{
-            .expression   = "user.name",
+            .expression = "user.name",
             .is_unescaped = false,
         } },
     );
@@ -125,7 +125,7 @@ test "ast - visitor pattern - count nodes" {
         1,
         .{ .Document = .{
             .children = .empty,
-            .doctype  = null,
+            .doctype = null,
         } },
     );
     defer std.testing.allocator.destroy(doc_node);
@@ -157,11 +157,12 @@ test "ast - visitor SkipChildren" {
     const tag_node = try AstNode.create(
         std.testing.allocator,
         .Tag,
-        2, 1,
+        2,
+        1,
         .{ .Tag = .{
-            .name          = "div",
-            .attributes    = .empty,
-            .children      = .empty,
+            .name = "div",
+            .attributes = .empty,
+            .children = .empty,
             .is_self_closing = false,
         } },
     );
@@ -174,10 +175,11 @@ test "ast - visitor SkipChildren" {
     const doc_node = try AstNode.create(
         std.testing.allocator,
         .Document,
-        1, 1,
+        1,
+        1,
         .{ .Document = .{
             .children = children,
-            .doctype  = null,
+            .doctype = null,
         } },
     );
     defer std.testing.allocator.destroy(doc_node);
@@ -205,7 +207,8 @@ test "ast - visitor Stop" {
     const doc_node = try AstNode.create(
         std.testing.allocator,
         .Document,
-        1, 1,
+        1,
+        1,
         .{ .Document = .{ .children = .empty, .doctype = null } },
     );
     defer std.testing.allocator.destroy(doc_node);

@@ -47,12 +47,13 @@ pub const TemplateCache = struct {
     max_size: usize,
     hits: usize,
     misses: usize,
+    access_seq: u64,
 
     const Self = @This();
 
     pub const CacheEntry = struct {
         html: []const u8,
-        timestamp: i64,
+        timestamp: u64,
         source_hash: u64,
     };
 
@@ -77,6 +78,7 @@ pub const TemplateCache = struct {
             .max_size = max_size,
             .hits = 0,
             .misses = 0,
+            .access_seq = 0,
         };
     }
 
@@ -102,8 +104,10 @@ pub const TemplateCache = struct {
     ///
     /// Returns: Cached HTML or null if not found
     pub fn get(self: *Self, key: []const u8) ?[]const u8 {
-        if (self.entries.get(key)) |entry| {
+        if (self.entries.getPtr(key)) |entry| {
             self.hits += 1;
+            self.access_seq += 1;
+            entry.timestamp = self.access_seq;
             return entry.html;
         }
         self.misses += 1;
@@ -131,9 +135,11 @@ pub const TemplateCache = struct {
     /// }
     /// ```
     pub fn getIfValid(self: *Self, key: []const u8, source_hash: u64) ?[]const u8 {
-        if (self.entries.get(key)) |entry| {
+        if (self.entries.getPtr(key)) |entry| {
             if (entry.source_hash == source_hash) {
                 self.hits += 1;
+                self.access_seq += 1;
+                entry.timestamp = self.access_seq;
                 return entry.html;
             }
         }
@@ -177,12 +183,11 @@ pub const TemplateCache = struct {
         const html_copy = try self.allocator.dupe(u8, html);
         errdefer self.allocator.free(html_copy);
 
-        const now = std.Io.Clock.now(.real, self.io);
+        self.access_seq += 1;
 
         try self.entries.put(key_copy, .{
             .html = html_copy,
-            //.timestamp = std.time.timestamp(),
-            .timestamp = @intCast(now.toSeconds()),
+            .timestamp = self.access_seq,
             .source_hash = source_hash,
         });
     }
@@ -244,7 +249,7 @@ pub const TemplateCache = struct {
     /// Finds and removes the entry with oldest timestamp.
     fn evictOldest(self: *Self) void {
         var oldest_key: ?[]const u8 = null;
-        var oldest_time: i64 = std.math.maxInt(i64);
+        var oldest_time: u64 = std.math.maxInt(u64);
 
         var it = self.entries.iterator();
         while (it.next()) |entry| {

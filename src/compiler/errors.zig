@@ -17,6 +17,11 @@ pub const ErrorType = enum {
     IncludeParseError,
     ExtendsFileNotFound,
     ExtendsParseError,
+    PathTraversal,
+    DepthLimitExceeded,
+    IncludeDepthExceeded,
+    MixinDepthExceeded,
+    LoopLimitExceeded,
 };
 
 /// Structured compilation error with details for consumer presentation
@@ -33,9 +38,9 @@ pub const ErrorType = enum {
 pub const CompilationError = struct {
     type: ErrorType,
     line: usize,
-    message: [:0]const u8,  // Null-terminated for C API compatibility
-    detail: ?[:0]const u8,  // e.g., "Iterable: users" or "Condition: x > 0"
-    hint: ?[:0]const u8,    // e.g., "Make sure the variable is defined"
+    message: [:0]const u8, // Null-terminated for C API compatibility
+    detail: ?[:0]const u8, // e.g., "Iterable: users" or "Condition: x > 0"
+    hint: ?[:0]const u8, // e.g., "Make sure the variable is defined"
 
     /// Free error message strings
     pub fn deinit(self: *CompilationError, allocator: std.mem.Allocator) void {
@@ -68,4 +73,9 @@ pub const CompilerError = error{
     LoopIterableNotArray,
     ExtendsFileNotFound,
     ExtendsParseError,
+    PathTraversal,
+    DepthLimitExceeded,
+    IncludeDepthExceeded,
+    MixinDepthExceeded,
+    LoopLimitExceeded,
 };

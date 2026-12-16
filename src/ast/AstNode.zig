@@ -19,20 +19,21 @@
 const std = @import("std");
 const NodeType = @import("NodeType.zig").NodeType;
 
-const TagNode        = @import("nodes/TagNode.zig").TagNode;
-const TextNode       = @import("nodes/TextNode.zig").TextNode;
+const TagNode = @import("nodes/TagNode.zig").TagNode;
+const TextNode = @import("nodes/TextNode.zig").TextNode;
 const InterpolationNode = @import("nodes/TextNode.zig").InterpolationNode;
-const CodeNode       = @import("nodes/CodeNode.zig").CodeNode;
-const CommentNode    = @import("nodes/CodeNode.zig").CommentNode;
+const CodeNode = @import("nodes/CodeNode.zig").CodeNode;
+const CommentNode = @import("nodes/CodeNode.zig").CommentNode;
 const ConditionalNode = @import("nodes/ControlFlowNode.zig").ConditionalNode;
-const LoopNode       = @import("nodes/ControlFlowNode.zig").LoopNode;
-const CaseNode       = @import("nodes/ControlFlowNode.zig").CaseNode;
-const WhenNode       = @import("nodes/ControlFlowNode.zig").WhenNode;
-const MixinDefNode   = @import("nodes/MixinNode.zig").MixinDefNode;
-const MixinCallNode  = @import("nodes/MixinNode.zig").MixinCallNode;
-const IncludeNode    = @import("nodes/TemplateNode.zig").IncludeNode;
-const BlockNode      = @import("nodes/TemplateNode.zig").BlockNode;
-const ExtendsNode    = @import("nodes/TemplateNode.zig").ExtendsNode;
+const LoopNode = @import("nodes/ControlFlowNode.zig").LoopNode;
+const CaseNode = @import("nodes/ControlFlowNode.zig").CaseNode;
+const WhenNode = @import("nodes/ControlFlowNode.zig").WhenNode;
+const MixinDefNode = @import("nodes/MixinNode.zig").MixinDefNode;
+const MixinCallNode = @import("nodes/MixinNode.zig").MixinCallNode;
+const IncludeNode = @import("nodes/TemplateNode.zig").IncludeNode;
+const BlockNode = @import("nodes/TemplateNode.zig").BlockNode;
+const ExtendsNode = @import("nodes/TemplateNode.zig").ExtendsNode;
+const FilterNode = @import("nodes/TemplateNode.zig").FilterNode;
 
 /// Nodo raíz del AST. Contiene todos los nodos top-level del template.
 ///
@@ -58,21 +59,22 @@ pub const DocumentNode = struct {
 /// Tagged union con los datos específicos de cada tipo de nodo.
 /// El campo activo siempre está determinado por AstNode.type.
 pub const NodeData = union(NodeType) {
-    Document:      DocumentNode,
-    Tag:           TagNode,
-    Text:          TextNode,
+    Document: DocumentNode,
+    Tag: TagNode,
+    Text: TextNode,
     Interpolation: InterpolationNode,
-    Code:          CodeNode,
-    Conditional:   ConditionalNode,
-    Loop:          LoopNode,
-    MixinDef:      MixinDefNode,
-    MixinCall:     MixinCallNode,
-    Include:       IncludeNode,
-    Block:         BlockNode,
-    Extends:       ExtendsNode,
-    Comment:       CommentNode,
-    Case:          CaseNode,
-    When:          WhenNode,
+    Code: CodeNode,
+    Conditional: ConditionalNode,
+    Loop: LoopNode,
+    MixinDef: MixinDefNode,
+    MixinCall: MixinCallNode,
+    Include: IncludeNode,
+    Block: BlockNode,
+    Extends: ExtendsNode,
+    Comment: CommentNode,
+    Case: CaseNode,
+    When: WhenNode,
+    Filter: FilterNode,
 };
 
 /// Nodo del AST. Unidad mínima del árbol de sintaxis.
@@ -91,10 +93,10 @@ pub const NodeData = union(NodeType) {
 /// );
 /// ```
 pub const AstNode = struct {
-    type:   NodeType,
-    line:   usize,
+    type: NodeType,
+    line: usize,
     column: usize,
-    data:   NodeData,
+    data: NodeData,
 
     /// Crea un nuevo nodo en el arena del Parser.
     ///
@@ -103,16 +105,16 @@ pub const AstNode = struct {
     pub fn create(
         allocator: std.mem.Allocator,
         node_type: NodeType,
-        line:      usize,
-        column:    usize,
-        data:      NodeData,
+        line: usize,
+        column: usize,
+        data: NodeData,
     ) !*AstNode {
         const node = try allocator.create(AstNode);
         node.* = .{
-            .type   = node_type,
-            .line   = line,
+            .type = node_type,
+            .line = line,
             .column = column,
-            .data   = data,
+            .data = data,
         };
         return node;
     }

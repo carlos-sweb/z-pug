@@ -32,7 +32,7 @@ pub fn printError(comptime fmt: []const u8, args: anytype) void {
     defer std.heap.page_allocator.free(msg);
     const c_msg = std.heap.page_allocator.dupeSentinel(u8, msg, 0) catch return;
     defer std.heap.page_allocator.free(c_msg);
-    c.c_print_color(c_msg.ptr, @intFromEnum(Color.red));
+    c.c_print_color(c_msg.ptr, @backingInt(Color.red));
 }
 
 pub fn printWarning(comptime fmt: []const u8, args: anytype) void {
@@ -40,7 +40,7 @@ pub fn printWarning(comptime fmt: []const u8, args: anytype) void {
     defer std.heap.page_allocator.free(msg);
     const c_msg = std.heap.page_allocator.dupeSentinel(u8, msg, 0) catch return;
     defer std.heap.page_allocator.free(c_msg);
-    c.c_print_color(c_msg.ptr, @intFromEnum(Color.yellow));
+    c.c_print_color(c_msg.ptr, @backingInt(Color.yellow));
 }
 
 pub fn printSuccess(comptime fmt: []const u8, args: anytype) void {
@@ -48,7 +48,7 @@ pub fn printSuccess(comptime fmt: []const u8, args: anytype) void {
     defer std.heap.page_allocator.free(msg);
     const c_msg = std.heap.page_allocator.dupeSentinel(u8, msg, 0) catch return;
     defer std.heap.page_allocator.free(c_msg);
-    c.c_print_color(c_msg.ptr, @intFromEnum(Color.green));
+    c.c_print_color(c_msg.ptr, @backingInt(Color.green));
 }
 
 pub fn printInfo(comptime fmt: []const u8, args: anytype) void {
@@ -56,7 +56,7 @@ pub fn printInfo(comptime fmt: []const u8, args: anytype) void {
     defer std.heap.page_allocator.free(msg);
     const c_msg = std.heap.page_allocator.dupeSentinel(u8, msg, 0) catch return;
     defer std.heap.page_allocator.free(c_msg);
-    c.c_print_color(c_msg.ptr, @intFromEnum(Color.cyan));
+    c.c_print_color(c_msg.ptr, @backingInt(Color.cyan));
 }
 
 // Simple colored text using pattern API

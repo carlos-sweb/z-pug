@@ -113,6 +113,25 @@ pub fn parseLoop(self: *Parser) anyerror!*ast.AstNode {
         }
     }
 
+    // Parse optional `else` branch for `each` loops
+    var else_branch: ?std.ArrayListUnmanaged(*ast.AstNode) = null;
+    if (!is_while) {
+        try helpers.skipNewlines(self);
+        if (helpers.match(self, &.{.Else})) {
+            try helpers.advance(self); // consume 'else'
+            try helpers.skipNewlines(self);
+            var else_body: std.ArrayListUnmanaged(*ast.AstNode) = .empty;
+            if (helpers.match(self, &.{.Indent})) {
+                try helpers.advance(self);
+                try self.parseChildren(&else_body);
+                if (helpers.match(self, &.{.Dedent})) {
+                    try helpers.advance(self);
+                }
+            }
+            else_branch = else_body;
+        }
+    }
+
     return try ast.AstNode.create(
         arena_allocator,
         .Loop,
@@ -123,7 +142,7 @@ pub fn parseLoop(self: *Parser) anyerror!*ast.AstNode {
             .index = index_var,
             .iterable = iterable,
             .body = body,
-            .else_branch = null,
+            .else_branch = else_branch,
             .is_while = is_while,
         } },
     );

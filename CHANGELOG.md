@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.1.0] - 2026-12-16
+
+### Changed
+- **Pure-Zig JS Engine (`z-interpreter` ES2025)** — Replaced C `mujs` (`vendor/mujs-1.3.9` and `src/mujs_wrapper.zig`) with our 100% pure-Zig `z-interpreter` + `z-value` runtime, enabling native ES2025+ (`?.`, `??`, arrow functions, template literals, `let`/`const`, destructuring) and direct native JSON array/object binding without JS `eval`.
+
+### Added
+- **Full Pug v3 Parity (26/26 byte-for-byte vs `pug@3.0.4`)**:
+  - Dot text blocks (`script.`, `style.`, `p.`) with relative indentation and `#{...}` / `!{...}` / `#[...]` interpolation.
+  - Block expansion (`ul: li: a`, `a: img`) and nested inline tag interpolation (`#[strong very #[em important]]`).
+  - Advanced attributes: `&attributes(obj)`, `class` merging (shorthand + string + array + object), `style` objects, and dynamic boolean/`null`/`undefined` attributes across HTML5 terse, XHTML (`strict`/`transitional`), and `xml` doctypes.
+  - Control flow: `while` loops, `each ... else`, `case`/`when` fall-through & block expansion, and multiline unbuffered `-` code blocks.
+  - Mixins: `block` slot (`if block`), caller `attributes` object (`&attributes(attributes)`), and default parameter values.
+  - Plain-text `include` (`.css`, `.js`, `.html`, `.txt`), built-in filters (`:plain`, `:cdata`, `:escape`), and extensible `Compiler.filter_fn` hook.
+- **Security & DoS Hardening**:
+  - Explicit bounds in `src/limits.zig` (`max_input_bytes`, `max_nodes`, `max_nesting_depth`, `max_include_depth`, `max_mixin_depth`, `max_loop_iterations`).
+  - Path traversal protection on `include`/`extends`, null-safe C-ABI v1 FFI pointers, iterative tokenizer loop, and zero memory leaks across 83/83 Zig unit tests.
+- **Performance & Benchmarks**:
+  - Zero-allocation `escapeHtmlInto` / `escapeCommentInto`, `comptime StaticStringMap` void elements, deterministic monotonic LRU cache, native `each` loop binding, zero-parse JS property-path fast-path, and flat `class`/`style` object-literal fast-path.
+  - Added differential test suite (`tests/diff_pug.ts`), native Zig micro-benchmark (`zig build bench`), and in-process FFI benchmark (`benchmarks/bench_vs_pug.ts`: 2.21x–175.29x faster than `pug.render` with 100% HTML parity).
+
 ### Fixed
 - **Space-separated Attributes in Complex Expressions** - Fixed parser bug where space-separated attributes would fail when the previous attribute value contained complex expressions
   - Issue: `div(first=c ? "yes" : "no" second="static")` would fail with parsing error

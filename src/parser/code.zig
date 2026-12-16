@@ -77,26 +77,33 @@ pub fn parseComment(self: *Parser) anyerror!*ast.AstNode {
 pub fn parseCode(self: *Parser) anyerror!*ast.AstNode {
     const arena_allocator = self.arena.allocator();
     const token = self.current;
-    try helpers.advance(self);
 
     // JsStatement already contains the full code as a single token value.
-    // No need to reconstruct token by token — just return it directly.
-    // Example: "- var name = \"Claude\"" → JsStatement("var name = \"Claude\"")
+    // If empty (`-\n  var a = 1\n  var b = 2`), read the indented multiline block.
     if (token.type == .JsStatement) {
+        var code_text = token.value;
+        if (std.mem.trim(u8, code_text, " \t\r").len == 0) {
+            code_text = try self.tokenizer.readRawIndentedBlock(arena_allocator);
+            self.current = try self.tokenizer.next();
+        } else {
+            try helpers.advance(self);
+        }
         return try ast.AstNode.create(
             arena_allocator,
             .Code,
             token.line,
             token.column,
             .{ .Code = .{
-                .code         = token.value,
-                .is_buffered  = false,
+                .code = code_text,
+                .is_buffered = false,
                 .is_unescaped = false,
             } },
         );
     }
 
-    const is_buffered  = token.type == .BufferedCode or token.type == .UnescapedCode;
+    try helpers.advance(self);
+
+    const is_buffered = token.type == .BufferedCode or token.type == .UnescapedCode;
     const is_unescaped = token.type == .UnescapedCode;
 
     // Collect code until newline
@@ -116,7 +123,12 @@ pub fn parseCode(self: *Parser) anyerror!*ast.AstNode {
 
         // Smart spacing: only add space if needed between tokens
         if (code.items.len > 0 and last_token_type != null) {
-            const needs_space = needsSpaceAfter(last_token_type.?) and
+            const same_unary = (last_token_type.? == .Plus and self.current.type == .Plus) or
+                (last_token_type.? == .Minus and self.current.type == .Minus);
+            const compound_assign = self.current.type == .BufferedCode and
+                (last_token_type.? == .Plus or last_token_type.? == .Minus);
+            const needs_space = !same_unary and !compound_assign and
+                needsSpaceAfter(last_token_type.?) and
                 needsSpaceBefore(self.current.type);
             if (needs_space) {
                 try code.append(arena_allocator, ' ');

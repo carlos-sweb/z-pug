@@ -40,6 +40,7 @@
 const std = @import("std");
 const tokenizer = @import("../tokenizer/mod.zig");
 const ast = @import("../ast/mod.zig");
+const limits = @import("../limits.zig");
 
 // Import sub-modules
 const helpers = @import("helpers.zig");
@@ -57,6 +58,9 @@ pub const ParserError = error{
     UnexpectedToken,
     OutOfMemory,
     InvalidIndentation,
+    InputTooLarge,
+    NodeLimitExceeded,
+    DepthLimitExceeded,
 };
 
 /// Parser - Converts token stream into Abstract Syntax Tree
@@ -88,6 +92,8 @@ pub const Parser = struct {
     current: tokenizer.Token,
     allocator: std.mem.Allocator,
     arena: std.heap.ArenaAllocator,
+    node_count: usize = 0,
+    depth: usize = 0,
 
     /// Initialize parser with source code
     ///
@@ -114,6 +120,8 @@ pub const Parser = struct {
             .current = current,
             .allocator = allocator,
             .arena = std.heap.ArenaAllocator.init(allocator),
+            .node_count = 0,
+            .depth = 0,
         };
     }
 
@@ -226,9 +234,11 @@ pub const Parser = struct {
     /// - UnexpectedToken: Token doesn't start a valid statement
     /// - DoctypeMustBeFirst: doctype appears after other content
     pub fn parseStatement(self: *Parser) anyerror!*ast.AstNode {
+        self.node_count += 1;
+        if (self.node_count > limits.max_nodes) return error.NodeLimitExceeded;
         return switch (self.current.type) {
             .Ident => try tag_parser.parseTag(self),
-            .Class, .Id, .LParen => try tag_parser.parseImplicitDiv(self),
+            .Class, .Id, .LParen, .AndAttributes => try tag_parser.parseImplicitDiv(self),
             .Pipe => try text_parser.parsePipeText(self),
             .BufferedComment, .UnbufferedComment => try code_parser.parseComment(self),
             .JsStatement, .BufferedCode, .UnescapedCode => try code_parser.parseCode(self),
@@ -239,9 +249,27 @@ pub const Parser = struct {
             .Plus => try mixins_parser.parseMixinCall(self),
             .Include => try templates_parser.parseInclude(self),
             .Extends => try templates_parser.parseExtends(self),
-            .Block   => try templates_parser.parseBlock(self, .Replace),
-            .Append  => try templates_parser.parseBlock(self, .Append),
+            .Block => try templates_parser.parseBlock(self, .Replace),
+            .Append => try templates_parser.parseBlock(self, .Append),
             .Prepend => try templates_parser.parseBlock(self, .Prepend),
+            .Colon => blk: {
+                const start_line = self.current.line;
+                try helpers.advance(self); // consume ':'
+                if (self.current.type != .Ident) return error.UnexpectedToken;
+                const filter_name = self.current.value;
+                const content = try self.tokenizer.readRawIndentedBlock(self.arena.allocator());
+                self.current = try self.tokenizer.next();
+                break :blk try ast.AstNode.create(
+                    self.arena.allocator(),
+                    .Filter,
+                    start_line,
+                    1,
+                    .{ .Filter = .{
+                        .name = filter_name,
+                        .content = content,
+                    } },
+                );
+            },
             .Doctype => {
                 std.debug.print("Error: 'doctype' must be at the beginning of the document (line {d})\n", .{self.current.line});
                 std.debug.print("Hint: Move 'doctype html' to line 1, before any comments or content\n", .{});
@@ -262,6 +290,10 @@ pub const Parser = struct {
     /// Handles INDENT token, parses all children until DEDENT.
     /// Used by tags, conditionals, loops, etc. to parse nested content.
     pub fn parseChildren(self: *Parser, children: *std.ArrayListUnmanaged(*ast.AstNode)) anyerror!void {
+        self.depth += 1;
+        if (self.depth > limits.max_nesting_depth) return error.DepthLimitExceeded;
+        defer self.depth -= 1;
+
         const arena_allocator = self.arena.allocator();
 
         while (!helpers.match(self, &.{ .Dedent, .Eof })) {

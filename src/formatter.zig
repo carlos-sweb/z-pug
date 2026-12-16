@@ -3,24 +3,34 @@
 
 const std = @import("std");
 
+const VOID_ELEMENTS = std.StaticStringMap(void).initComptime(.{
+    .{ "area", {} },
+    .{ "base", {} },
+    .{ "br", {} },
+    .{ "col", {} },
+    .{ "embed", {} },
+    .{ "hr", {} },
+    .{ "img", {} },
+    .{ "input", {} },
+    .{ "link", {} },
+    .{ "meta", {} },
+    .{ "param", {} },
+    .{ "source", {} },
+    .{ "track", {} },
+    .{ "wbr", {} },
+});
+
 /// Check if a tag name is a void element (self-closing HTML element)
 pub fn isVoidElement(tag_name: []const u8) bool {
-    const void_elements = [_][]const u8{
-        "area",  "base", "br",   "col",   "embed",  "hr",    "img",
-        "input", "link", "meta", "param", "source", "track", "wbr",
-    };
-    for (void_elements) |void_elem| {
-        if (std.mem.eql(u8, tag_name, void_elem)) {
-            return true;
-        }
-    }
-    return false;
+    return VOID_ELEMENTS.has(tag_name);
 }
 
 /// Pretty-print HTML with indentation
 /// This is the canonical implementation used by both CLI and API
 pub fn prettyPrintHtml(allocator: std.mem.Allocator, html: []const u8) ![]const u8 {
     var result: std.ArrayList(u8) = .empty;
+    errdefer result.deinit(allocator);
+    try result.ensureTotalCapacity(allocator, html.len + html.len / 4 + 16);
     var indent: usize = 0;
     var i: usize = 0;
 
@@ -128,28 +138,23 @@ pub fn prettyPrintHtml(allocator: std.mem.Allocator, html: []const u8) ![]const 
             // Skip newline for: closing tags with only text, or the very first tag
             if (!closing_has_only_text and result.items.len > 0) {
                 try result.append(allocator, '\n');
-                var j: usize = 0;
-                while (j < indent * 2) : (j += 1) {
-                    try result.append(allocator, ' ');
-                }
+                try result.appendNTimes(allocator, ' ', indent * 2);
             }
 
-            // Add tag
-            while (i < html.len and html[i] != '>') : (i += 1) {
-                try result.append(allocator, html[i]);
-            }
-            if (i < html.len) {
-                try result.append(allocator, html[i]); // Add '>'
-                i += 1;
-            }
+            // Add tag as a single slice
+            const tag_start = i;
+            while (i < html.len and html[i] != '>') : (i += 1) {}
+            if (i < html.len) i += 1; // include '>'
+            try result.appendSlice(allocator, html[tag_start..i]);
 
             // Don't increase indent for comments, doctype, or self-closing tags
             if (!is_closing and !is_self_closing and !is_comment and !is_doctype) {
                 indent += 1;
             }
         } else {
-            try result.append(allocator, html[i]);
-            i += 1;
+            const text_start = i;
+            while (i < html.len and html[i] != '<') : (i += 1) {}
+            try result.appendSlice(allocator, html[text_start..i]);
         }
     }
 
@@ -160,29 +165,36 @@ pub fn prettyPrintHtml(allocator: std.mem.Allocator, html: []const u8) ![]const 
 /// Minify HTML by removing unnecessary whitespace
 pub fn minifyHtml(allocator: std.mem.Allocator, html: []const u8) ![]const u8 {
     var result: std.ArrayList(u8) = .empty;
+    errdefer result.deinit(allocator);
+    try result.ensureTotalCapacity(allocator, html.len);
     var in_tag = false;
     var last_was_space = false;
+    var chunk_start: usize = 0;
 
-    for (html) |c| {
+    for (html, 0..) |c, idx| {
         if (c == '<') {
             in_tag = true;
-            try result.append(allocator, c);
             last_was_space = false;
         } else if (c == '>') {
             in_tag = false;
-            try result.append(allocator, c);
             last_was_space = false;
         } else if (c == ' ' or c == '\n' or c == '\r' or c == '\t') {
+            if (idx > chunk_start) {
+                try result.appendSlice(allocator, html[chunk_start..idx]);
+            }
             if (!in_tag and !last_was_space) {
                 try result.append(allocator, ' ');
                 last_was_space = true;
             } else if (in_tag and c == ' ') {
                 try result.append(allocator, ' ');
             }
+            chunk_start = idx + 1;
         } else {
-            try result.append(allocator, c);
             last_was_space = false;
         }
+    }
+    if (chunk_start < html.len) {
+        try result.appendSlice(allocator, html[chunk_start..]);
     }
 
     return result.toOwnedSlice(allocator);

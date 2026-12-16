@@ -80,3 +80,9 @@ pub const BlockNode = struct {
 pub const ExtendsNode = struct {
     path: []const u8,
 };
+
+/// Filter block node (e.g., `:plain`, `:cdata`, `:escape`)
+pub const FilterNode = struct {
+    name: []const u8,
+    content: []const u8,
+};

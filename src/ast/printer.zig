@@ -206,6 +206,11 @@ pub fn printAst(node: *AstNode, indent: usize) void {
             std.debug.print("path: {s}\n", .{ext.path});
         },
 
+        .Filter => |*flt| {
+            writeIndent(indent + 1);
+            std.debug.print("filter: :{s}\n", .{flt.name});
+        },
+
         .Block => |*block| {
             writeIndent(indent + 1);
             std.debug.print("name: {s}\n", .{block.name});

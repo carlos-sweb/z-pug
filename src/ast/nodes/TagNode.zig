@@ -25,8 +25,8 @@ const AstNode = @import("../AstNode.zig").AstNode;
 pub const Attribute = struct {
     name: []const u8,
     value: ?[]const u8,
-    is_unescaped: bool,      // For != (don't HTML-escape)
-    is_expression: bool,     // true if value should be evaluated as JS expression
+    is_unescaped: bool, // For != (don't HTML-escape)
+    is_expression: bool, // true if value should be evaluated as JS expression
 };
 
 /// HTML tag node (div, p, span, etc.)

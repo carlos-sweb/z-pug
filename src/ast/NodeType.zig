@@ -37,4 +37,5 @@ pub const NodeType = enum {
     Comment,
     Case,
     When,
+    Filter,
 };
