@@ -2,7 +2,7 @@
 //! Plantilla: each de 200 productos, dos interpolaciones y un if por ítem.
 
 const std = @import("std");
-const zpug = @import("zig_pug");
+const zpug = @import("z_pug");
 const Parser = zpug.Parser;
 const Compiler = zpug.Compiler;
 const runtime = zpug.runtime;

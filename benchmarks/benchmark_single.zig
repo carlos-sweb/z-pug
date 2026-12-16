@@ -13,11 +13,10 @@
 //!   // mismo linkado que el CLI (mujs, libc, etc.)
 
 const std = @import("std");
-const zpug = @import("zig_pug");
+const zpug = @import("z_pug");
 const Parser = zpug.Parser;
 const Compiler = zpug.Compiler;
 const runtime = zpug.runtime;
-
 
 const CONTEXT_JS =
     \\var pageTitle = "Tienda Online";
@@ -87,7 +86,7 @@ pub fn main(init: std.process.Init) !void {
     _ = try js_rt.eval(CONTEXT_JS);
 
     // 3. Parse
-    var parser = try Parser.init(allocator, content_pug_template );
+    var parser = try Parser.init(allocator, content_pug_template);
     defer parser.deinit();
     const root = try parser.parse();
 

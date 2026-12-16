@@ -1,7 +1,7 @@
 .{
-    .name = .zig_pug,
+    .name = .z_pug,
     .version = "4.1.0",
-    .fingerprint = 0x979cab38a999d0ef,
+    .fingerprint = 0x3341019f09720207,
     .minimum_zig_version = "0.17.0",
     .dependencies = .{
         .zinterpreter = .{
@@ -18,9 +18,8 @@
         "build.zig.zon",
         "src",
         "include",
+        "lib",
         "README.md",
         "LICENSE",
-        "docs",
-        "examples",
     },
 }

@@ -1,5 +1,5 @@
 const std = @import("std");
-const zpug = @import("zig_pug");
+const zpug = @import("z_pug");
 
 pub fn main(init: std.process.Init) !void {
     const io = init.io;

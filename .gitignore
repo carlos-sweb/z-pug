@@ -3,14 +3,14 @@ zig-cache/
 zig-out/
 .zig-cache/
 zig-pkg/
+/libz-pug.a
 /libzig-pug.a
 benchmarks/benchmark_results.json
 benchmarks/benchmark_results.md
 
-# Object files
+# Object & native addon files
 *.o
-# Note: *.so, *.dylib, *.dll are now distributed in libs/
-# *.exe binaries are now distributed in bin/
+*.node
 
 # Editor directories
 .vscode/
@@ -29,7 +29,4 @@ Thumbs.db
 
 # Test output files (generated)
 tests/cli/output/
-
-# NPM test directory for manual package testing
-npm-test/
 node_modules/

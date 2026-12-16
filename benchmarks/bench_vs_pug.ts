@@ -1,5 +1,5 @@
 /**
- * In-process FFI benchmark: `zig-pug` (ReleaseFast `libzig-pug.so` via `bun:ffi`)
+ * In-process FFI benchmark: `z-pug` (ReleaseFast `libz-pug.so` via `bun:ffi`)
  * vs official `pug@3.0.4` (`pug.render` and precompiled `pug.compile`).
  *
  * Build & run:
@@ -13,9 +13,9 @@ import * as path from "node:path";
 import pug from "pug";
 
 const candidates = [
+  "zig-out/lib/libz-pug.so",
+  "zig-out/lib/libz-pug.dylib",
   "zig-out/lib/libzig-pug.so",
-  "zig-out/lib/libzigpug.so",
-  "zig-out/lib/libzig-pug.dylib",
 ];
 const libPath = candidates
   .map((c) => path.resolve(process.cwd(), c))
@@ -284,7 +284,7 @@ for (const w of WORKLOADS) {
 }
 
 console.log(
-  "| Workload | Output | zig-pug (ms) | pug.render (ms) | vs pug.render | pug.compile (ms) | zig-pug ops/s |"
+  "| Workload | Output | z-pug (ms) | pug.render (ms) | vs pug.render | pug.compile (ms) | z-pug ops/s |"
 );
 console.log(
   "|----------|--------|--------------|-----------------|---------------|------------------|---------------|"

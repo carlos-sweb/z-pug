@@ -1,4 +1,4 @@
-//! Safety and DoS protection limits for zig-pug.
+//! Safety and DoS protection limits for z-pug.
 pub const max_input_bytes: usize = 16 * 1024 * 1024;
 pub const max_nesting_depth: usize = 256;
 pub const max_nodes: usize = 500_000;

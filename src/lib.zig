@@ -1,5 +1,5 @@
-// zig-pug library API
-// C-compatible interface for using zig-pug from other languages
+// z-pug library API
+// C-compatible interface (C-ABI v1) for using z-pug from other languages
 
 const std = @import("std");
 const tokenizer = @import("tokenizer/mod.zig");
@@ -606,7 +606,7 @@ test "lib - C API basic usage" {
 test "lib - version" {
     const version = zigpug_version();
     const ver_str = std.mem.span(version);
-    try std.testing.expectEqualStrings("4.0.0", ver_str);
+    try std.testing.expectEqualStrings("4.1.0", ver_str);
 }
 
 test "lib - C API NULL pointer hardening" {

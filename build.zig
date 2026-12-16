@@ -30,12 +30,12 @@ pub fn build(b: *std.Build) void {
     // ========================================================================
     // Module Export - For use as a Zig dependency (100% pure Zig JS engine)
     // ========================================================================
-    const zigpug_module = b.addModule("zig_pug", .{
+    const zpug_module = b.addModule("z_pug", .{
         .root_source_file = b.path("src/lib.zig"),
         .target = target,
         .optimize = optimize,
     });
-    addJsEngine(b, zigpug_module, target, optimize);
+    addJsEngine(b, zpug_module, target, optimize);
 
     // ========================================================================
     // Static Library (.a)
@@ -43,7 +43,7 @@ pub fn build(b: *std.Build) void {
     const lib_static_step = b.step("lib-static", "Build static library (.a)");
     {
         const lib_static = b.addLibrary(.{
-            .name = "zig-pug",
+            .name = "z-pug",
             .linkage = .static,
             .root_module = b.createModule(.{
                 .root_source_file = b.path("src/lib.zig"),
@@ -64,7 +64,7 @@ pub fn build(b: *std.Build) void {
     const lib_shared_step = b.step("lib-shared", "Build shared library (.so/.dll/.dylib)");
     {
         const lib_shared = b.addLibrary(.{
-            .name = "zig-pug",
+            .name = "z-pug",
             .linkage = .dynamic,
             .root_module = b.createModule(.{
                 .root_source_file = b.path("src/lib.zig"),
@@ -148,7 +148,7 @@ pub fn build(b: *std.Build) void {
             .link_libc = true,
         }),
     });
-    example.root_module.addImport("zig_pug", zigpug_exe_module);
+    example.root_module.addImport("z_pug", zigpug_exe_module);
 
     const run_example_cmd = b.addRunArtifact(example);
     run_example_cmd.step.dependOn(b.getInstallStep());
@@ -164,7 +164,7 @@ pub fn build(b: *std.Build) void {
             .link_libc = true,
         }),
     });
-    example_tokenizer.root_module.addImport("zig_pug", zigpug_exe_module);
+    example_tokenizer.root_module.addImport("z_pug", zigpug_exe_module);
 
     const run_example_tokenizer_cmd = b.addRunArtifact(example_tokenizer);
     run_example_tokenizer_cmd.addPassthruArgs();
@@ -180,7 +180,7 @@ pub fn build(b: *std.Build) void {
             .link_libc = true,
         }),
     });
-    example_parser.root_module.addImport("zig_pug", zigpug_exe_module);
+    example_parser.root_module.addImport("z_pug", zigpug_exe_module);
 
     const run_example_parser_cmd = b.addRunArtifact(example_parser);
     run_example_parser_cmd.addPassthruArgs();
@@ -196,7 +196,7 @@ pub fn build(b: *std.Build) void {
             .link_libc = true,
         }),
     });
-    example_compiler.root_module.addImport("zig_pug", zigpug_exe_module);
+    example_compiler.root_module.addImport("z_pug", zigpug_exe_module);
 
     const run_example_compiler_cmd = b.addRunArtifact(example_compiler);
     run_example_compiler_cmd.addPassthruArgs();
@@ -215,7 +215,7 @@ pub fn build(b: *std.Build) void {
             .link_libc = true,
         }),
     });
-    example_benchmark.root_module.addImport("zig_pug", zigpug_exe_module);
+    example_benchmark.root_module.addImport("z_pug", zigpug_exe_module);
 
     const install_benchmark = b.addInstallArtifact(example_benchmark, .{});
     const benchmark_step = b.step("benchmark_single", "Build benchmark executable");
@@ -230,7 +230,7 @@ pub fn build(b: *std.Build) void {
             .link_libc = true,
         }),
     });
-    loop_benchmark.root_module.addImport("zig_pug", zigpug_exe_module);
+    loop_benchmark.root_module.addImport("z_pug", zigpug_exe_module);
 
     const run_loop_benchmark = b.addRunArtifact(loop_benchmark);
     const loop_benchmark_step = b.step("loop-bench", "Time each-loop compilation");
@@ -245,7 +245,7 @@ pub fn build(b: *std.Build) void {
             .link_libc = true,
         }),
     });
-    native_bench.root_module.addImport("zig_pug", zigpug_exe_module);
+    native_bench.root_module.addImport("z_pug", zigpug_exe_module);
 
     const run_native_bench = b.addRunArtifact(native_bench);
     const bench_step = b.step("bench", "Run native pure-Zig micro-benchmark");

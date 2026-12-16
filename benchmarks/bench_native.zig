@@ -1,10 +1,10 @@
-//! Native Zig micro-benchmark for `zig-pug` (zero FFI overhead).
+//! Native Zig micro-benchmark for `z-pug` (zero FFI overhead).
 //!
 //! Run with:
 //!   zig build bench -Doptimize=ReleaseFast
 
 const std = @import("std");
-const zig_pug = @import("zig_pug");
+const zig_pug = @import("z_pug");
 
 const SimpleTemplate =
     \\doctype html

@@ -1,5 +1,5 @@
 const std = @import("std");
-const Tokenizer = @import("zig_pug").Tokenizer;
+const Tokenizer = @import("z_pug").Tokenizer;
 const print = std.debug.print;
 
 const CaseJson = struct { label: []const u8, source: []const u8 };

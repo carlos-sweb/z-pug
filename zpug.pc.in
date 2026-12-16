@@ -4,9 +4,9 @@ libdir=@LIBDIR@
 includedir=${prefix}/include
 
 Name: zpug
-Description: High-performance Pug template engine written in Zig
+Description: High-performance Pug template engine written in Zig (z-pug)
 Version: @VERSION@
-URL: https://github.com/carlos-sweb/zig-pug
-Libs: -L${libdir} -lzpug
+URL: https://github.com/carlos-sweb/z-pug
+Libs: -L${libdir} -lz-pug
 Libs.private: -lm
 Cflags: -I${includedir}

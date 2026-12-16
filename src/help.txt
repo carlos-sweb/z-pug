@@ -1,4 +1,4 @@
-zpug - High-performance Pug template compiler
+zpug - High-performance Pug template compiler (z-pug)
 
 USAGE:
   zpug [OPTIONS] <input-files...>
