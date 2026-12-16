@@ -15,54 +15,10 @@
   },
   "Doctype": {
     "prefix": "doctype",
-    "body": "doctype html",
-    "description": "HTML5 doctype"
+    "body": "doctype ${1|html,xml,strict,transitional|}",
+    "description": "Doctype declaration"
   },
-  "Div with class": {
-    "prefix": "div.",
-    "body": [
-      "div.${1:classname}",
-      "  $0"
-    ],
-    "description": "Div with class"
-  },
-  "Div with ID": {
-    "prefix": "div#",
-    "body": [
-      "div#${1:id}",
-      "  $0"
-    ],
-    "description": "Div with ID"
-  },
-  "Link": {
-    "prefix": "a",
-    "body": "a(href=\"${1:#}\") ${2:Link text}",
-    "description": "Anchor link"
-  },
-  "Image": {
-    "prefix": "img",
-    "body": "img(src=\"${1:image.jpg}\" alt=\"${2:Alt text}\")",
-    "description": "Image tag"
-  },
-  "Input": {
-    "prefix": "input",
-    "body": "input(type=\"${1:text}\" name=\"${2:name}\"${3: placeholder=\"${4:Placeholder}\"})",
-    "description": "Input field"
-  },
-  "Button": {
-    "prefix": "button",
-    "body": "button(type=\"${1:button}\") ${2:Button text}",
-    "description": "Button element"
-  },
-  "If statement": {
-    "prefix": "if",
-    "body": [
-      "if ${1:condition}",
-      "  $0"
-    ],
-    "description": "If conditional"
-  },
-  "If-else statement": {
+  "If / Else": {
     "prefix": "ifelse",
     "body": [
       "if ${1:condition}",
@@ -72,110 +28,101 @@
     ],
     "description": "If-else conditional"
   },
-  "Unless statement": {
-    "prefix": "unless",
-    "body": [
-      "unless ${1:condition}",
-      "  $0"
-    ],
-    "description": "Unless conditional"
-  },
-  "Each loop": {
+  "Each / Else": {
     "prefix": "each",
     "body": [
-      "each ${1:item} in ${2:items}",
+      "each ${1:item}, ${2:idx} in ${3:items}",
+      "  ${4:li= item}",
+      "else",
       "  $0"
     ],
-    "description": "Each loop"
+    "description": "Each loop with optional else branch"
   },
-  "Mixin definition": {
-    "prefix": "mixin",
+  "While Loop": {
+    "prefix": "while",
     "body": [
-      "mixin ${1:name}(${2:args})",
+      "while ${1:condition}",
       "  $0"
     ],
-    "description": "Define a mixin"
+    "description": "While loop"
   },
-  "Mixin call": {
-    "prefix": "+",
-    "body": "+${1:mixinName}(${2:args})",
-    "description": "Call a mixin"
-  },
-  "Interpolation": {
-    "prefix": "#{",
-    "body": "#{${1:expression}}",
-    "description": "JavaScript interpolation"
-  },
-  "Block": {
-    "prefix": "block",
+  "Case / When": {
+    "prefix": "case",
     "body": [
-      "block ${1:name}",
-      "  $0"
-    ],
-    "description": "Define a block"
-  },
-  "Extends": {
-    "prefix": "extends",
-    "body": "extends ${1:layout}",
-    "description": "Extend a layout"
-  },
-  "Include": {
-    "prefix": "include",
-    "body": "include ${1:file}",
-    "description": "Include a file"
-  },
-  "Script tag": {
-    "prefix": "script",
-    "body": "script(src=\"${1:script.js}\")",
-    "description": "Script tag"
-  },
-  "Style tag": {
-    "prefix": "style",
-    "body": [
-      "style.",
-      "  ${1:/* CSS */}",
-      "  $0"
-    ],
-    "description": "Style tag with CSS"
-  },
-  "Meta tag": {
-    "prefix": "meta",
-    "body": "meta(name=\"${1:description}\" content=\"${2:Content}\")",
-    "description": "Meta tag"
-  },
-  "List": {
-    "prefix": "ul>li",
-    "body": [
-      "ul",
-      "  li ${1:Item 1}",
-      "  li ${2:Item 2}",
-      "  li ${3:Item 3}",
-      "  $0"
-    ],
-    "description": "Unordered list with items"
-  },
-  "Table": {
-    "prefix": "table",
-    "body": [
-      "table",
-      "  thead",
-      "    tr",
-      "      th ${1:Header 1}",
-      "      th ${2:Header 2}",
-      "  tbody",
-      "    tr",
-      "      td ${3:Cell 1}",
-      "      td ${4:Cell 2}",
+      "case ${1:value}",
+      "  when '${2:a}'",
+      "    ${3:p Case A}",
+      "  when '${4:b}': ${5:p Case B}",
+      "  default",
       "    $0"
     ],
-    "description": "Table with header and body"
+    "description": "Case/when switch statement"
   },
-  "Form": {
-    "prefix": "form",
+  "Mixin Definition": {
+    "prefix": "mixin",
     "body": [
-      "form(action=\"${1:#}\" method=\"${2:post}\")",
+      "mixin ${1:card}(${2:title='Default'})",
+      "  .${3:card}&attributes(attributes)",
+      "    h2= ${4:title}",
+      "    if block",
+      "      block",
+      "    $0"
+    ],
+    "description": "Mixin with default parameter, attributes spread, and block slot"
+  },
+  "And Attributes": {
+    "prefix": "&attr",
+    "body": "&attributes(${1:attributes})$0",
+    "description": "Spread dynamic attributes object"
+  },
+  "Inline Tag Interpolation": {
+    "prefix": "#[",
+    "body": "#[${1:strong} ${2:text}]$0",
+    "description": "Inline tag interpolation"
+  },
+  "Escaped Interpolation": {
+    "prefix": "#{",
+    "body": "#{${1:expression}}$0",
+    "description": "Escaped JavaScript interpolation"
+  },
+  "Unescaped Interpolation": {
+    "prefix": "!{",
+    "body": "!{${1:rawHtml}}$0",
+    "description": "Unescaped JavaScript interpolation"
+  },
+  "Multiline Unbuffered Code": {
+    "prefix": "code",
+    "body": [
+      "-",
+      "  const ${1:value} = ${2:0}",
       "  $0"
     ],
-    "description": "Form element"
+    "description": "Multiline unbuffered JavaScript block"
+  },
+  "Script Dot Block": {
+    "prefix": "script.",
+    "body": [
+      "script.",
+      "  $0"
+    ],
+    "description": "Embedded JavaScript dot block"
+  },
+  "Style Dot Block": {
+    "prefix": "style.",
+    "body": [
+      "style.",
+      "  $0"
+    ],
+    "description": "Embedded CSS dot block"
+  },
+  "Extends / Block": {
+    "prefix": "extends",
+    "body": [
+      "extends ${1:layouts/base.zpug}",
+      "",
+      "block ${2:content}",
+      "  $0"
+    ],
+    "description": "Extend a layout with a block"
   }
 }

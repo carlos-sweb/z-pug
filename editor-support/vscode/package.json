@@ -1,11 +1,11 @@
 {
-  "name": "zig-pug",
-  "displayName": "zig-pug",
-  "description": "Syntax highlighting and snippets for zig-pug (.zpug) template files",
-  "version": "0.2.0",
-  "publisher": "zig-pug",
+  "name": "z-pug",
+  "displayName": "z-pug",
+  "description": "Full Pug v3 syntax highlighting and snippets for z-pug (.zpug) templates",
+  "version": "1.0.0",
+  "publisher": "carlos-sweb",
   "engines": {
-    "vscode": "^1.60.0"
+    "vscode": "^1.75.0"
   },
   "categories": [
     "Programming Languages",
@@ -13,36 +13,33 @@
   ],
   "keywords": [
     "zpug",
-    "zig-pug",
+    "z-pug",
     "pug",
+    "zig",
     "template",
     "html"
   ],
   "repository": {
     "type": "git",
-    "url": "https://github.com/carlos-sweb/zig-pug"
+    "url": "https://github.com/carlos-sweb/z-pug"
   },
   "bugs": {
-    "url": "https://github.com/carlos-sweb/zig-pug/issues"
+    "url": "https://github.com/carlos-sweb/z-pug/issues"
   },
-  "homepage": "https://github.com/carlos-sweb/zig-pug#readme",
+  "homepage": "https://github.com/carlos-sweb/z-pug#readme",
   "license": "MIT",
   "contributes": {
     "languages": [
       {
         "id": "zpug",
         "aliases": [
-          "zig-pug",
+          "z-pug",
           "zpug"
         ],
         "extensions": [
           ".zpug"
         ],
-        "configuration": "./language-configuration.json",
-        "icon": {
-          "light": "./images/zpug-icon.png",
-          "dark": "./images/zpug-icon.png"
-        }
+        "configuration": "./language-configuration.json"
       }
     ],
     "grammars": [
@@ -58,8 +55,5 @@
         "path": "./snippets/zpug.json"
       }
     ]
-  },
-  "devDependencies": {
-    "@types/vscode": "^1.60.0"
   }
 }

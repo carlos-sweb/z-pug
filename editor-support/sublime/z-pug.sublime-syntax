@@ -1,0 +1,398 @@
+%YAML 1.2
+---
+name: z-pug
+file_extensions:
+  - zpug
+scope: text.zpug
+version: 2
+
+contexts:
+  main:
+    # Doc comment `//!`
+    - match: ^\s*(//!).*$
+      scope: comment.line.documentation.zpug
+      captures:
+        1: punctuation.definition.comment.zpug
+
+    # Unbuffered comment `//-` (single-line or indented block)
+    - match: ^(\s*)(//-)
+      captures:
+        2: punctuation.definition.comment.zpug
+      push:
+        - meta_scope: comment.block.unbuffered.zpug
+        - match: ^(?=\S)|^(?!\1\s|\s*$)
+          pop: true
+
+    # Buffered comment `//` (single-line or indented block)
+    - match: ^(\s*)(//)(?![!-])
+      captures:
+        2: punctuation.definition.comment.zpug
+      push:
+        - meta_scope: comment.block.buffered.zpug
+        - match: ^(?=\S)|^(?!\1\s|\s*$)
+          pop: true
+
+    # Doctype
+    - match: ^\s*(doctype)\b(?:\s+(.*))?$
+      scope: meta.tag.sgml.doctype.zpug
+      captures:
+        1: keyword.other.doctype.zpug
+        2: entity.name.type.doctype.zpug
+
+    # Embedded JS dot block (`script.`)
+    - match: ^(\s*)(script)((?:[.#][a-zA-Z0-9_-]+)*)(\.)\s*$
+      captures:
+        2: entity.name.tag.zpug
+        3: entity.other.attribute-name.class.zpug
+        4: punctuation.separator.dot-block.zpug
+      embed: scope:source.js
+      embed_scope: meta.embedded.block.javascript.zpug
+      escape: ^(?=\S)|^(?!\1\s|\s*$)
+
+    # Embedded CSS dot block (`style.`)
+    - match: ^(\s*)(style)((?:[.#][a-zA-Z0-9_-]+)*)(\.)\s*$
+      captures:
+        2: entity.name.tag.zpug
+        3: entity.other.attribute-name.class.zpug
+        4: punctuation.separator.dot-block.zpug
+      embed: scope:source.css
+      embed_scope: meta.embedded.block.css.zpug
+      escape: ^(?=\S)|^(?!\1\s|\s*$)
+
+    # Multiline unbuffered JS block (`-`)
+    - match: ^(\s*)(-)\s*$
+      captures:
+        2: keyword.operator.code.unbuffered.zpug
+      embed: scope:source.js
+      embed_scope: meta.embedded.block.javascript.zpug
+      escape: ^(?=\S)|^(?!\1\s|\s*$)
+
+    # Filter block (`:plain`, `:cdata`, `:escape`, `:custom`)
+    - match: ^(\s*)(:)([a-zA-Z_][a-zA-Z0-9_-]*)\s*$
+      captures:
+        2: punctuation.definition.filter.zpug
+        3: entity.name.function.filter.zpug
+      push:
+        - meta_scope: meta.filter.zpug
+        - match: ^(?=\S)|^(?!\1\s|\s*$)
+          pop: true
+        - include: interpolations
+
+    # Template directives (`extends`, `include`, `block`, `append`, `prepend`)
+    - match: ^\s*(extends|include)\b(:[a-zA-Z_][a-zA-Z0-9_-]*)?\s+(.*)$
+      captures:
+        1: keyword.control.import.zpug
+        2: entity.name.function.filter.zpug
+        3: string.unquoted.path.zpug
+
+    - match: ^\s*(block)(?:\s+(append|prepend))?(?:\s+([a-zA-Z_][a-zA-Z0-9_-]*))?\s*$
+      captures:
+        1: keyword.control.block.zpug
+        2: keyword.control.block.modifier.zpug
+        3: entity.name.section.block.zpug
+
+    - match: ^\s*(append|prepend)\s+([a-zA-Z_][a-zA-Z0-9_-]*)\s*$
+      captures:
+        1: keyword.control.block.modifier.zpug
+        2: entity.name.section.block.zpug
+
+    # Mixin definition
+    - match: ^\s*(mixin)\s+([a-zA-Z_][a-zA-Z0-9_-]*)
+      captures:
+        1: storage.type.function.mixin.zpug
+        2: entity.name.function.mixin.zpug
+      push: mixin-params
+
+    # Mixin call (`+name(...)`)
+    - match: ^\s*(\+)([a-zA-Z_][a-zA-Z0-9_-]*)
+      captures:
+        1: punctuation.definition.mixin-call.zpug
+        2: entity.name.function.mixin.zpug
+      push: tag-tail
+
+    # Control flow (`each` / `for`)
+    - match: ^\s*(each|for)\s+([a-zA-Z_$][a-zA-Z0-9_$]*)(?:\s*(,)\s*([a-zA-Z_$][a-zA-Z0-9_$]*))?\s+(in)\b
+      captures:
+        1: keyword.control.loop.zpug
+        2: variable.other.loop.zpug
+        3: punctuation.separator.comma.zpug
+        4: variable.other.loop.index.zpug
+        5: keyword.operator.expression.in.zpug
+      push: js-to-eol
+
+    # Control flow (`if`, `else if`, `unless`, `while`, `case`)
+    - match: ^\s*(else\s+if|if|unless|while|case)\b
+      captures:
+        1: keyword.control.conditional.zpug
+      push: js-to-eol
+
+    # Control flow (`when`) with optional `: ` block expansion
+    - match: ^\s*(when)\b
+      captures:
+        1: keyword.control.switch.zpug
+      push: when-clause
+
+    # Control flow (`else`, `default`) with optional `: ` block expansion
+    - match: ^\s*(else|default)\b
+      captures:
+        1: keyword.control.conditional.zpug
+      push: expansion-only
+
+    # Single-line buffered / unescaped / unbuffered code
+    - match: ^\s*(!=|=|-)
+      captures:
+        1: keyword.operator.code.zpug
+      push: js-to-eol
+
+    # Pipe text (`| ...`)
+    - match: ^\s*(\|)
+      captures:
+        1: punctuation.definition.pipe.zpug
+      push: text-to-eol
+
+    # Generic dot text block (`p.`, `div.`, `.box.`)
+    - match: ^(\s*)([a-zA-Z][a-zA-Z0-9-]*)?((?:[.#][a-zA-Z0-9_-]+)*)(\.)\s*$
+      captures:
+        2: entity.name.tag.zpug
+        3: entity.other.attribute-name.class.zpug
+        4: punctuation.separator.dot-block.zpug
+      push:
+        - meta_scope: meta.block.text.zpug
+        - match: ^(?=\S)|^(?!\1\s|\s*$)
+          pop: true
+        - include: interpolations
+
+    # Standard tag or implicit div (`.class` / `#id`)
+    - match: ^\s*([a-zA-Z][a-zA-Z0-9-]*)
+      captures:
+        1: entity.name.tag.zpug
+      push: tag-tail
+
+    - match: ^\s*(?=[.#])
+      push: tag-tail
+
+  tag-tail:
+    - match: (\.)([a-zA-Z0-9_-]+)
+      captures:
+        1: punctuation.definition.class.zpug
+        2: entity.other.attribute-name.class.zpug
+    - match: (#)([a-zA-Z0-9_-]+)
+      captures:
+        1: punctuation.definition.id.zpug
+        2: entity.other.attribute-name.id.zpug
+    - match: (&attributes)(\()
+      captures:
+        1: keyword.other.and-attributes.zpug
+        2: punctuation.section.attributes.begin.zpug
+      push: js-paren
+    - match: \(
+      scope: punctuation.section.attributes.begin.zpug
+      push: attributes-paren
+    - match: /(?=\s*$)
+      scope: punctuation.tag.self-closing.zpug
+      pop: true
+    - match: (:)\s+
+      captures:
+        1: punctuation.separator.expansion.zpug
+      set: block-expansion-tag
+    - match: (!=|=)
+      captures:
+        1: keyword.operator.code.zpug
+      set: js-to-eol
+    - match: \s+
+      set: text-to-eol
+    - match: $
+      pop: true
+
+  block-expansion-tag:
+    - match: ([a-zA-Z][a-zA-Z0-9-]*)
+      captures:
+        1: entity.name.tag.zpug
+      set: tag-tail
+    - match: (?=[.#])
+      set: tag-tail
+    - match: $
+      pop: true
+
+  expansion-only:
+    - match: (:)\s+
+      captures:
+        1: punctuation.separator.expansion.zpug
+      set: block-expansion-tag
+    - match: $
+      pop: true
+
+  when-clause:
+    - match: (:)\s+
+      captures:
+        1: punctuation.separator.expansion.zpug
+      set: block-expansion-tag
+    - match: $
+      pop: true
+    - include: scope:source.js
+
+  mixin-params:
+    - match: \(
+      scope: punctuation.section.parameters.begin.zpug
+      push: js-paren
+    - match: $
+      pop: true
+
+  attributes-paren:
+    - meta_scope: meta.attributes.zpug
+    - match: \)
+      scope: punctuation.section.attributes.end.zpug
+      pop: true
+    - match: ([a-zA-Z_:@][a-zA-Z0-9_.:@-]*)\s*(!=|=)\s*
+      captures:
+        1: entity.other.attribute-name.zpug
+        2: punctuation.separator.key-value.zpug
+      push: attr-value
+    - match: '[a-zA-Z_:@][a-zA-Z0-9_.:@-]*'
+      scope: entity.other.attribute-name.boolean.zpug
+    - match: ','
+      scope: punctuation.separator.comma.zpug
+
+  attr-value:
+    - match: '"'
+      scope: punctuation.definition.string.begin.zpug
+      set: attr-string-double
+    - match: "'"
+      scope: punctuation.definition.string.begin.zpug
+      set: attr-string-single
+    - match: '`'
+      scope: punctuation.definition.string.begin.zpug
+      set: attr-string-template
+    - match: \{
+      push: js-brace
+    - match: \[
+      push: js-bracket
+    - match: \(
+      push: js-paren
+    - match: (?=[,)\n]|\s+[a-zA-Z_:@][a-zA-Z0-9_.:@-]*(?:\s*!?=|\s*[,)\n]))
+      pop: true
+    - include: scope:source.js
+
+  attr-string-double:
+    - meta_scope: string.quoted.double.zpug
+    - match: \\.
+      scope: constant.character.escape.zpug
+    - include: interpolations
+    - match: '"'
+      scope: punctuation.definition.string.end.zpug
+      pop: true
+
+  attr-string-single:
+    - meta_scope: string.quoted.single.zpug
+    - match: \\.
+      scope: constant.character.escape.zpug
+    - include: interpolations
+    - match: "'"
+      scope: punctuation.definition.string.end.zpug
+      pop: true
+
+  attr-string-template:
+    - meta_scope: string.template.zpug
+    - match: \\.
+      scope: constant.character.escape.zpug
+    - include: interpolations
+    - match: \$\{
+      scope: punctuation.section.embedded.begin.zpug
+      push: js-brace
+    - match: '`'
+      scope: punctuation.definition.string.end.zpug
+      pop: true
+
+  js-paren:
+    - match: \)
+      scope: punctuation.section.attributes.end.zpug
+      pop: true
+    - match: \(
+      push: js-paren
+    - match: \{
+      push: js-brace
+    - match: \[
+      push: js-bracket
+    - include: scope:source.js
+
+  js-brace:
+    - match: \}
+      pop: true
+    - match: \{
+      push: js-brace
+    - match: \[
+      push: js-bracket
+    - match: \(
+      push: js-paren
+    - include: scope:source.js
+
+  js-bracket:
+    - match: \]
+      pop: true
+    - match: \[
+      push: js-bracket
+    - match: \{
+      push: js-brace
+    - match: \(
+      push: js-paren
+    - include: scope:source.js
+
+  js-to-eol:
+    - match: $
+      pop: true
+    - include: scope:source.js
+
+  text-to-eol:
+    - match: $
+      pop: true
+    - include: interpolations
+
+  interpolations:
+    - match: '#\{'
+      scope: punctuation.section.embedded.begin.zpug
+      push:
+        - meta_scope: meta.interpolation.escaped.zpug
+        - match: '\}'
+          scope: punctuation.section.embedded.end.zpug
+          pop: true
+        - match: '\{'
+          push: js-brace
+        - include: scope:source.js
+    - match: '!\{'
+      scope: punctuation.section.embedded.begin.zpug
+      push:
+        - meta_scope: meta.interpolation.unescaped.zpug
+        - match: '\}'
+          scope: punctuation.section.embedded.end.zpug
+          pop: true
+        - match: '\{'
+          push: js-brace
+        - include: scope:source.js
+    - match: '(#\[)([a-zA-Z][a-zA-Z0-9-]*)?'
+      captures:
+        1: punctuation.section.embedded.begin.zpug
+        2: entity.name.tag.zpug
+      push: inline-tag
+
+  inline-tag:
+    - meta_scope: meta.interpolation.tag.zpug
+    - match: '\]'
+      scope: punctuation.section.embedded.end.zpug
+      pop: true
+    - match: (\.)([a-zA-Z0-9_-]+)
+      captures:
+        1: punctuation.definition.class.zpug
+        2: entity.other.attribute-name.class.zpug
+    - match: (#)([a-zA-Z0-9_-]+)
+      captures:
+        1: punctuation.definition.id.zpug
+        2: entity.other.attribute-name.id.zpug
+    - match: (&attributes)(\()
+      captures:
+        1: keyword.other.and-attributes.zpug
+        2: punctuation.section.attributes.begin.zpug
+      push: js-paren
+    - match: \(
+      scope: punctuation.section.attributes.begin.zpug
+      push: attributes-paren
+    - include: interpolations

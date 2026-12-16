@@ -1,0 +1,107 @@
+//! Module: Dashboard page template
+//! Author: z-pug team
+doctype html
+//- Unbuffered template comment (omitted from HTML)
+// Buffered HTML comment
+//
+  Indented buffered comment block
+  spanning multiple lines
+
+extends layouts/base.zpug
+
+block append head
+  style.
+    body.dark {
+      background: #0d1117;
+      color: #c9d1d9;
+    }
+
+mixin badge(label='new', tone='info')
+  span.badge(class=`badge-${tone}`)&attributes(attributes)= label
+
+mixin card(title)
+  section.card&attributes(attributes)
+    header.card-head
+      h2= title
+    if block
+      .card-body
+        block
+    else
+      p.empty No content
+
+block content
+  - var greeting = 'Welcome'
+  -
+    const total = items?.length ?? 0
+    const isAdmin = role === 'admin'
+
+  html(lang="en")
+    body#app.page(
+      class=['layout', { dark: isDark, light: !isDark }]
+      style={ display: 'grid', gap: '16px' }
+      data-title=`Hello #{user.name}`
+      data-raw!=rawAttr
+      disabled=false
+      hidden
+    )&attributes(extraAttrs)
+      header
+        my-widget.banner(data-id=widgetId)/
+        h1.title= `${greeting}, ${user?.name ?? 'Guest'}`
+        div!= rawHtml
+        = total
+        != rawBanner
+        p This is #[strong very #[em important]] — visit #[a.ext(href="/docs") docs].
+
+      nav: ul: li: a(href="/home") Home
+
+      main
+        if isAdmin
+          +badge('Admin', 'danger')(data-role='admin')
+        else if user
+          +badge('Member')
+        else
+          p.notice Please sign in
+
+        unless isMuted
+          p
+            | Piped line 1 with #{user.name}
+            | Piped line 2 with !{rawHtml}
+
+        case status
+          when 'active'
+          when 'pending'
+            p Account active or pending
+          when 'banned': p Account suspended
+          default: p Unknown status
+
+        ul.items
+          each item, idx in items
+            li(class={ active: item.active }) #{idx + 1}. #{item.name}
+          else
+            li.empty No items found
+
+        - var n = 0
+        ol
+          while n < 3
+            li= n++
+
+        +card('Overview')(class='featured' data-count=total)
+          p.
+            Dot text block preserving
+              relative indentation for #{user.name}
+            and inline #[code #[em code]] tags.
+
+        include partials/footer.zpug
+        style
+          include styles/inline.css
+
+        :plain
+          Plain filter content
+        :cdata
+          a < b && c > d
+        :escape
+          <div>escaped &amp; safe</div>
+
+        script.
+          const el = document.querySelector('#app');
+          if (el) console.log('ready', el.dataset.title);
